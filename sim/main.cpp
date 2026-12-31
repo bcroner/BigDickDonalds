@@ -1,4 +1,6 @@
 #include "bdd/culinary_engine.hpp"
+#include "bdd/power_scheduler.hpp"
+#include "bdd/sophies_standard.hpp"
 #include "imgui.h"
 #include "imgui_impl_glfw.h"
 #include "imgui_impl_opengl3.h"
@@ -30,6 +32,46 @@ struct BddUdpHeader {
 };
 #pragma pack(pop)
 
+struct ToolPowerReading {
+    std::string subsystem_id;
+    std::string circuit_bus;
+    float watts{0.0f};
+};
+
+static ToolPowerReading estimate_tool_power(const std::string& tool, const std::string& action) {
+    if (action == "standby" || action == "completed_ready" || action == "e_stop_cleared") {
+        return {"idle", "NONE", 45.0f}; // Controller standby draw
+    }
+    if (tool.find("griddle") != std::string::npos || tool.find("toaster") != std::string::npos ||
+        tool.find("egg_ring") != std::string::npos || tool.find("steam_deck") != std::string::npos) {
+        float w = (action == "preheat" || action.find("bake") != std::string::npos ||
+                   action.find("sear") != std::string::npos) ? 3200.0f : 1800.0f;
+        return {"sb_griddle_deck_01", "240V_Thermal_A", w};
+    }
+    if (tool.find("fry") != std::string::npos) {
+        float w = (action.find("crisp") != std::string::npos ||
+                   action.find("pressure") != std::string::npos) ? 2800.0f : 1900.0f;
+        return {"sb_fryer_suite_02", "240V_Thermal_A", w};
+    }
+    if (tool.find("blast_chiller") != std::string::npos || tool.find("chopper") != std::string::npos ||
+        tool.find("blender") != std::string::npos || tool.find("sheeter") != std::string::npos) {
+        float w = (tool.find("blast_chiller") != std::string::npos) ? 1450.0f : 1100.0f;
+        return {"sb_cryo_emulsifier_03", "120V_Aux_B", w};
+    }
+    if (tool.find("freezer") != std::string::npos || tool.find("auger") != std::string::npos ||
+        tool.find("spindle") != std::string::npos) {
+        float w = (tool.find("freezer") != std::string::npos) ? 1400.0f : 650.0f;
+        return {"sb_frozen_thermo_04", "120V_Aux_B", w};
+    }
+    if (tool.find("grinder") != std::string::npos || tool.find("tamper") != std::string::npos ||
+        tool.find("grouphead") != std::string::npos || tool.find("steam_wand") != std::string::npos) {
+        float w = (tool.find("grouphead") != std::string::npos ||
+                   tool.find("steam_wand") != std::string::npos) ? 1850.0f : 450.0f;
+        return {"sb_mccafe_pid_05", "240V_Thermal_A", w};
+    }
+    return {"sb_grababot_gantry_06", "120V_Aux_B", 650.0f};
+}
+
 struct QueuedStep {
     uint16_t seq{0};
     std::string recipe_id;
@@ -47,6 +89,16 @@ struct KitchenTelemetry {
     float duration_sec{0.0f};
     float step_elapsed{0.0f};
     uint64_t packets_received{0};
+
+    // Live electrical load-shedding telemetry
+    bdd::PanelConfig panel{};
+    float bus_a_240v_watts{0.0f};
+    float bus_b_120v_watts{45.0f};
+    float total_watts{45.0f};
+    uint32_t load_shed_deferrals{0};
+    std::string active_subsystem{"idle"};
+    std::string active_bus{"NONE"};
+
     std::deque<std::string> event_log;
     std::deque<QueuedStep> execution_queue;
     bool step_active{false};
@@ -55,6 +107,23 @@ struct KitchenTelemetry {
 static void push_log(KitchenTelemetry& state, const std::string& line) {
     state.event_log.push_front(line);
     if (state.event_log.size() > 14) state.event_log.pop_back();
+}
+
+static void refresh_power_telemetry(KitchenTelemetry& state) {
+    auto reading = estimate_tool_power(state.tool, state.action);
+    state.active_subsystem = reading.subsystem_id;
+    state.active_bus = reading.circuit_bus;
+    if (reading.circuit_bus == "240V_Thermal_A") {
+        state.bus_a_240v_watts = reading.watts;
+        state.bus_b_120v_watts = 45.0f;
+    } else if (reading.circuit_bus == "120V_Aux_B") {
+        state.bus_a_240v_watts = 0.0f;
+        state.bus_b_120v_watts = reading.watts;
+    } else {
+        state.bus_a_240v_watts = 0.0f;
+        state.bus_b_120v_watts = 45.0f;
+    }
+    state.total_watts = state.bus_a_240v_watts + state.bus_b_120v_watts;
 }
 
 static void enqueue_recipe(KitchenTelemetry& state, const bdd::MenuItem& item) {
@@ -120,9 +189,11 @@ public:
             state.tool = extract_json_str(meta, "tool");
             state.action = extract_json_str(meta, "action");
             state.packets_received++;
+            refresh_power_telemetry(state);
 
             push_log(state, "[UDP #" + std::to_string(state.seq) + "] " + state.recipe +
-                            " -> " + state.tool + "." + state.action);
+                            " -> " + state.tool + "." + state.action +
+                            " [" + std::to_string(static_cast<int>(state.total_watts)) + "W]");
         }
     }
 
@@ -139,6 +210,7 @@ static void update_execution_queue(KitchenTelemetry& state, float dt, float spee
                 state.action = "completed_ready";
                 state.force_n = 0.0f;
                 state.rpm_or_bar = 0.0f;
+                refresh_power_telemetry(state);
                 push_log(state, "[DONE] Finished " + state.recipe);
             }
         }
@@ -146,6 +218,18 @@ static void update_execution_queue(KitchenTelemetry& state, float dt, float spee
 
     if (!state.step_active && !state.execution_queue.empty()) {
         QueuedStep next = state.execution_queue.front();
+        auto probe_power = estimate_tool_power(next.step.tool, next.step.action);
+        double bus_limit = (probe_power.circuit_bus == "240V_Thermal_A")
+            ? state.panel.circuit_a_240v_watts
+            : state.panel.circuit_b_120v_watts;
+
+        if (probe_power.watts > state.panel.max_total_watts || probe_power.watts > bus_limit) {
+            state.load_shed_deferrals++;
+            state.action = "load_shed_hold";
+            refresh_power_telemetry(state);
+            return;
+        }
+
         state.execution_queue.pop_front();
         state.seq = next.seq;
         state.recipe = next.recipe_id;
@@ -157,10 +241,12 @@ static void update_execution_queue(KitchenTelemetry& state, float dt, float spee
         state.duration_sec = static_cast<float>(next.step.duration_sec);
         state.step_elapsed = 0.0f;
         state.step_active = true;
+        refresh_power_telemetry(state);
 
         push_log(state, "[STEP " + std::to_string(state.seq) + "] " + state.recipe +
                         " -> " + state.tool + "." + state.action +
-                        " (" + std::to_string(static_cast<int>(state.temp_c)) + "C)");
+                        " (" + std::to_string(static_cast<int>(state.temp_c)) + "C, " +
+                        std::to_string(static_cast<int>(state.total_watts)) + "W)");
     }
 }
 
@@ -206,13 +292,15 @@ static void draw_box(float cx, float cy, float cz, float sx, float sy, float sz,
 static float station_x_for_tool(const std::string& tool) {
     if (tool.find("griddle") != std::string::npos || tool.find("spatula") != std::string::npos ||
         tool.find("egg") != std::string::npos || tool.find("toaster") != std::string::npos ||
-        tool.find("batter") != std::string::npos) return -1.8f;
+        tool.find("batter") != std::string::npos || tool.find("steam_deck") != std::string::npos) return -1.8f;
     if (tool.find("fry") != std::string::npos || tool.find("chopper") != std::string::npos ||
-        tool.find("die") != std::string::npos || tool.find("seasoning") != std::string::npos) return -0.6f;
+        tool.find("die") != std::string::npos || tool.find("seasoning") != std::string::npos ||
+        tool.find("sheeter") != std::string::npos) return -0.6f;
     if (tool.find("freezer") != std::string::npos || tool.find("auger") != std::string::npos ||
-        tool.find("spindle") != std::string::npos || tool.find("blender") != std::string::npos) return 0.6f;
+        tool.find("spindle") != std::string::npos || tool.find("blender") != std::string::npos ||
+        tool.find("blast_chiller") != std::string::npos) return 0.6f;
     if (tool.find("grinder") != std::string::npos || tool.find("tamper") != std::string::npos ||
-        tool.find("grouphead") != std::string::npos || tool.find("steam") != std::string::npos) return 1.8f;
+        tool.find("grouphead") != std::string::npos || tool.find("steam_wand") != std::string::npos) return 1.8f;
     return 0.0f;
 }
 
@@ -252,11 +340,27 @@ static void render_kitchen_scene(const KitchenTelemetry& state, float time_sec) 
     glPopMatrix();
 }
 
+static ImVec4 load_color(float ratio) {
+    if (ratio >= 0.90f) return ImVec4(0.95f, 0.22f, 0.22f, 1.0f);
+    if (ratio >= 0.70f) return ImVec4(0.95f, 0.72f, 0.15f, 1.0f);
+    return ImVec4(0.18f, 0.82f, 0.42f, 1.0f);
+}
+
+static void draw_wattage_gauge(const char* label, float watts, float limit_watts) {
+    float ratio = (limit_watts > 0.0f) ? std::clamp(watts / limit_watts, 0.0f, 1.0f) : 0.0f;
+    char overlay[96];
+    std::snprintf(overlay, sizeof(overlay), "%.0f W / %.0f W (%.0f%%)", watts, limit_watts, ratio * 100.0f);
+    ImGui::Text("%s", label);
+    ImGui::PushStyleColor(ImGuiCol_PlotHistogram, load_color(ratio));
+    ImGui::ProgressBar(ratio, ImVec2(-1.0f, 20.0f), overlay);
+    ImGui::PopStyleColor();
+}
+
 int main() {
     if (!glfwInit()) return 1;
 
     GLFWwindow* window = glfwCreateWindow(
-        1360, 840, "BigDickDonalds <-> GrabABot 3D Kitchen Digital Twin (v0.5.0)", nullptr, nullptr);
+        1420, 880, "BigDickDonalds & SophiesBakeries <-> GrabABot 3D Digital Twin (v1.1.0)", nullptr, nullptr);
     if (!window) {
         glfwTerminate();
         return 1;
@@ -289,7 +393,7 @@ int main() {
         udp.poll(state);
         update_execution_queue(state, dt, sim_speed);
 
-        int fb_w = 1360, fb_h = 840;
+        int fb_w = 1420, fb_h = 880;
         glfwGetFramebufferSize(window, &fb_w, &fb_h);
         glViewport(0, 0, fb_w, fb_h);
         glEnable(GL_DEPTH_TEST);
@@ -314,9 +418,9 @@ int main() {
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
 
-        // Left Window: Live Telemetry & Camera Controls
+        // Top-Left: Live Culinary & Actuator Telemetry
         ImGui::SetNextWindowPos(ImVec2(16, 16), ImGuiCond_FirstUseEver);
-        ImGui::SetNextWindowSize(ImVec2(430, 470), ImGuiCond_FirstUseEver);
+        ImGui::SetNextWindowSize(ImVec2(430, 440), ImGuiCond_FirstUseEver);
         ImGui::Begin("GrabABot Live Culinary Telemetry (UDP :5570)");
         ImGui::Text("Queued Steps: %zu | UDP Packets: %llu",
                     state.execution_queue.size(),
@@ -325,9 +429,8 @@ int main() {
         ImGui::Text("Active Recipe: %s", state.recipe.c_str());
         ImGui::Text("Step Seq:      #%u", state.seq);
         ImGui::Text("Tool / Action: %s -> %s", state.tool.c_str(), state.action.c_str());
-        ImGui::Text("Target Temp:   %.1f C", state.temp_c);
-        ImGui::Text("Actuator Force:%.1f N", state.force_n);
-        ImGui::Text("RPM / Bar:     %.1f", state.rpm_or_bar);
+        ImGui::Text("Target Temp:   %.1f C | Force: %.1f N | RPM/Bar: %.1f",
+                    state.temp_c, state.force_n, state.rpm_or_bar);
 
         float progress = (state.duration_sec > 0.0f)
             ? std::clamp(state.step_elapsed / state.duration_sec, 0.0f, 1.0f)
@@ -348,24 +451,46 @@ int main() {
         }
         ImGui::End();
 
-        // Right Window: Interactive Menu & Batch Order Triggers
-        ImGui::SetNextWindowPos(ImVec2(910, 16), ImGuiCond_FirstUseEver);
-        ImGui::SetNextWindowSize(ImVec2(430, 520), ImGuiCond_FirstUseEver);
-        ImGui::Begin("Interactive Kitchen Order Console");
-        ImGui::Text("Click any item to dispatch to GrabABot:");
+        // Bottom-Left: Live Electrical Load-Shedding & Breaker Panel HUD
+        ImGui::SetNextWindowPos(ImVec2(16, 470), ImGuiCond_FirstUseEver);
+        ImGui::SetNextWindowSize(ImVec2(430, 320), ImGuiCond_FirstUseEver);
+        ImGui::Begin("Residential Panel & Load-Shedding Gauges");
+        ImGui::Text("Active Subsystem: %s (%s)", state.active_subsystem.c_str(), state.active_bus.c_str());
+        ImGui::Text("Load-Shed Deferrals: %u | Breaker Status: SAFE", state.load_shed_deferrals);
+        ImGui::Separator();
+
+        draw_wattage_gauge("Total Kitchen Subpanel Load", state.total_watts, static_cast<float>(state.panel.max_total_watts));
+        draw_wattage_gauge("240V Thermal Bus A (Griddle / Deck / Fryer / Espresso)",
+                           state.bus_a_240v_watts, static_cast<float>(state.panel.circuit_a_240v_watts));
+        draw_wattage_gauge("120V Aux Bus B (Cryo / Soft-Serve / GrabABot Gantry)",
+                           state.bus_b_120v_watts, static_cast<float>(state.panel.circuit_b_120v_watts));
+
+        ImGui::Separator();
+        float max_w = static_cast<float>(state.panel.max_total_watts);
+        if (ImGui::SliderFloat("Panel Budget (W)", &max_w, 1800.0f, 12000.0f)) {
+            state.panel.max_total_watts = max_w;
+        }
+        ImGui::End();
+
+        // Right Window: Interactive 13-Item Order & Bakery Console
+        ImGui::SetNextWindowPos(ImVec2(950, 16), ImGuiCond_FirstUseEver);
+        ImGui::SetNextWindowSize(ImVec2(450, 774), ImGuiCond_FirstUseEver);
+        ImGui::Begin("BigDickDonalds & SophiesBakeries Order Console");
+        ImGui::Text("Click any of the 13 recipes to dispatch to GrabABot:");
         ImGui::Separator();
 
         for (const auto& item : engine.catalog()) {
-            std::string label = "Cook: " + item.name + " ($" +
+            std::string prefix = (item.category == bdd::Category::SophiesArtisanBakery) ? "[Bakery] " : "[BDD] ";
+            std::string label = prefix + item.name + " ($" +
                                 std::to_string(item.estimated_cost_usd).substr(0, 4) + ")##" + item.id;
-            if (ImGui::Button(label.c_str(), ImVec2(-1.0f, 28.0f))) {
+            if (ImGui::Button(label.c_str(), ImVec2(-1.0f, 26.0f))) {
                 enqueue_recipe(state, item);
             }
         }
 
         ImGui::Separator();
-        ImGui::Text("Combo & Batch Presets:");
-        if (ImGui::Button("Batch: Double Smash + Tallow Fries + Sauce", ImVec2(-1.0f, 30.0f))) {
+        ImGui::Text("8-Person Family & Bakery Batches:");
+        if (ImGui::Button("Batch: Smash Stack + Tallow Fries + Special Sauce", ImVec2(-1.0f, 28.0f))) {
             for (const auto& item : engine.catalog()) {
                 if (item.id == "double_quarter_smash" ||
                     item.id == "tallow_shoestring_fries" ||
@@ -374,10 +499,9 @@ int main() {
                 }
             }
         }
-        if (ImGui::Button("Batch: McMuffin + McGriddle + Caramel Macchiato", ImVec2(-1.0f, 30.0f))) {
+        if (ImGui::Button("Batch: Sophie's 8-Pack Croissants + Caramel Macchiato", ImVec2(-1.0f, 28.0f))) {
             for (const auto& item : engine.catalog()) {
-                if (item.id == "sausage_egg_mcmuffin" ||
-                    item.id == "maple_mcgriddle_stack" ||
+                if (item.id == "butter_croissant_8pack" ||
                     item.id == "mccafe_caramel_macchiato") {
                     enqueue_recipe(state, item);
                 }
@@ -389,6 +513,7 @@ int main() {
             state.action = "e_stop_cleared";
             state.force_n = 0.0f;
             state.rpm_or_bar = 0.0f;
+            refresh_power_telemetry(state);
             push_log(state, "[ESTOP] Queue cleared.");
         }
         ImGui::End();

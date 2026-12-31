@@ -900,6 +900,8 @@ CMakeFiles/bdd_kitchen_sim.dir/main.cpp.o: \
   /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1/__locale_dir/wbuffer_convert.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1/__locale_dir/wstring_convert.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1/cstdarg \
+  /Users/briancroner/Documents/GitHub/BigDickDonalds/sim/../include/bdd/power_scheduler.hpp \
+  /Users/briancroner/Documents/GitHub/BigDickDonalds/sim/../include/bdd/sophies_standard.hpp \
   /Users/briancroner/Documents/GitHub/BigDickDonalds/sim/third_party/imgui/imgui.h \
   /Users/briancroner/Documents/GitHub/BigDickDonalds/sim/third_party/imgui/imconfig.h \
   /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1/float.h \

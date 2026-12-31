@@ -187,6 +187,54 @@ Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/culinary_engine.cpp
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/bdd_engine_sim.dir/build.make CMakeFiles/bdd_engine_sim.dir/Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/culinary_engine.cpp.s
 .PHONY : Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/culinary_engine.cpp.s
 
+Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/power_scheduler.o: Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/power_scheduler.cpp.o
+.PHONY : Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/power_scheduler.o
+
+# target to build an object file
+Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/power_scheduler.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/bdd_engine_sim.dir/build.make CMakeFiles/bdd_engine_sim.dir/Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/power_scheduler.cpp.o
+.PHONY : Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/power_scheduler.cpp.o
+
+Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/power_scheduler.i: Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/power_scheduler.cpp.i
+.PHONY : Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/power_scheduler.i
+
+# target to preprocess a source file
+Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/power_scheduler.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/bdd_engine_sim.dir/build.make CMakeFiles/bdd_engine_sim.dir/Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/power_scheduler.cpp.i
+.PHONY : Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/power_scheduler.cpp.i
+
+Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/power_scheduler.s: Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/power_scheduler.cpp.s
+.PHONY : Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/power_scheduler.s
+
+# target to generate assembly for a file
+Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/power_scheduler.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/bdd_engine_sim.dir/build.make CMakeFiles/bdd_engine_sim.dir/Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/power_scheduler.cpp.s
+.PHONY : Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/power_scheduler.cpp.s
+
+Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/sophies_standard.o: Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/sophies_standard.cpp.o
+.PHONY : Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/sophies_standard.o
+
+# target to build an object file
+Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/sophies_standard.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/bdd_engine_sim.dir/build.make CMakeFiles/bdd_engine_sim.dir/Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/sophies_standard.cpp.o
+.PHONY : Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/sophies_standard.cpp.o
+
+Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/sophies_standard.i: Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/sophies_standard.cpp.i
+.PHONY : Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/sophies_standard.i
+
+# target to preprocess a source file
+Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/sophies_standard.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/bdd_engine_sim.dir/build.make CMakeFiles/bdd_engine_sim.dir/Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/sophies_standard.cpp.i
+.PHONY : Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/sophies_standard.cpp.i
+
+Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/sophies_standard.s: Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/sophies_standard.cpp.s
+.PHONY : Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/sophies_standard.s
+
+# target to generate assembly for a file
+Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/sophies_standard.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/bdd_engine_sim.dir/build.make CMakeFiles/bdd_engine_sim.dir/Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/sophies_standard.cpp.s
+.PHONY : Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/sophies_standard.cpp.s
+
 main.o: main.cpp.o
 .PHONY : main.o
 
@@ -369,6 +417,12 @@ help:
 	@echo "... Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/culinary_engine.o"
 	@echo "... Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/culinary_engine.i"
 	@echo "... Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/culinary_engine.s"
+	@echo "... Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/power_scheduler.o"
+	@echo "... Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/power_scheduler.i"
+	@echo "... Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/power_scheduler.s"
+	@echo "... Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/sophies_standard.o"
+	@echo "... Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/sophies_standard.i"
+	@echo "... Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/sophies_standard.s"
 	@echo "... main.o"
 	@echo "... main.i"
 	@echo "... main.s"

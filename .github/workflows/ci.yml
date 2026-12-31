@@ -17,10 +17,8 @@ jobs:
         run: cmake --build build -j
       - name: Run C++ Tests
         run: ctest --test-dir build --output-on-failure
-      - name: Verify All GrabABot Transports
+      - name: Verify BDB Export and GrabABot Replay
         run: |
-          python3 robots/graba_bot/bridge.py sausage_egg_mcmuffin --protocol ros2
-          python3 robots/graba_bot/bridge.py tempura_chicken_nuggets --protocol grpc
-          python3 robots/graba_bot/bridge.py overrun_vanilla_mcflurry --protocol websockets
-          python3 robots/graba_bot/bridge.py mccafe_caramel_macchiato --protocol serial_can
-          python3 robots/graba_bot/bridge.py maple_mcgriddle_stack --protocol udp
+          ./build/bdd_cli --export-bdb /tmp/ci_batch.bdb double_quarter_smash:2 butter_croissant_8pack:1 mccafe_caramel_macchiato:2
+          python3 robots/graba_bot/bridge.py --replay-bdb /tmp/ci_batch.bdb --protocol serial_can
+          python3 robots/graba_bot/bridge.py --replay-bdb /tmp/ci_batch.bdb --protocol udp
