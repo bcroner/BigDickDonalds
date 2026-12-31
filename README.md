@@ -38,3 +38,12 @@ python3 robots/graba_bot/bridge.py mccafe_caramel_macchiato --protocol serial_ca
 
 ## License
 Licensed under the **GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later)**. See `LICENSE`.
+
+## Nutritional Macros, Cost-per-Calorie & Batch Grocery BOM (`--bom`)
+
+Generate consolidated grocery shopping lists, total macros, sodium, and energy-efficiency metrics (`kcal/$` and `g protein/$`) for any multi-item batch:
+
+```bash
+./build/bdd_cli --bom double_quarter_smash:4 tallow_shoestring_fries:4 secret_emulsion_sauce:2
+./build/bdd_cli --bom sausage_egg_mcmuffin:6 mccafe_caramel_macchiato:6 --json
+```

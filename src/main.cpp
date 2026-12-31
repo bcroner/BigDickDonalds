@@ -1,12 +1,23 @@
 #include "bdd/culinary_engine.hpp"
 #include <iostream>
 #include <string>
+#include <vector>
+
+static bdd::BomOrderItem parse_bom_token(const std::string& token) {
+    auto colon = token.find(':');
+    if (colon == std::string::npos) {
+        return {token, 1};
+    }
+    std::string id = token.substr(0, colon);
+    int qty = std::stoi(token.substr(colon + 1));
+    return {id, qty};
+}
 
 int main(int argc, char** argv) {
     bdd::CulinaryEngine engine;
 
     if (argc < 2 || std::string(argv[1]) == "--menu") {
-        std::cout << "=== BigDickDonalds v0.2.0 Full Home Automation Menu ===\n";
+        std::cout << "=== BigDickDonalds v0.4.0 Full Home Automation Menu ===\n";
         for (const auto& item : engine.catalog()) {
             std::cout << " [" << bdd::CulinaryEngine::category_name(item.category) << "] "
                       << item.id << " (" << item.name
@@ -29,6 +40,29 @@ int main(int argc, char** argv) {
         }
     }
 
-    std::cerr << "Usage: bdd_cli [--menu | --plan <item_id> [--protocol ros2|grpc|websockets|udp|serial_can]]\n";
+    if (std::string(argv[1]) == "--bom" && argc >= 3) {
+        try {
+            std::vector<bdd::BomOrderItem> order;
+            bool as_json = false;
+            for (int i = 2; i < argc; ++i) {
+                std::string arg = argv[i];
+                if (arg == "--json") {
+                    as_json = true;
+                } else {
+                    order.push_back(parse_bom_token(arg));
+                }
+            }
+            std::cout << engine.generate_bom_report(order, as_json) << "\n";
+            return 0;
+        } catch (const std::exception& ex) {
+            std::cerr << "Error: " << ex.what() << "\n";
+            return 1;
+        }
+    }
+
+    std::cerr << "Usage:\n"
+              << "  bdd_cli --menu\n"
+              << "  bdd_cli --plan <item_id> [--protocol ros2|grpc|websockets|udp|serial_can]\n"
+              << "  bdd_cli --bom <item_id[:qty]> [<item_id[:qty]> ...] [--json]\n";
     return 1;
 }

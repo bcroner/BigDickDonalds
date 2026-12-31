@@ -1,7 +1,9 @@
 #include "bdd/culinary_engine.hpp"
+#include <algorithm>
+#include <iomanip>
+#include <map>
 #include <sstream>
 #include <stdexcept>
-#include <algorithm>
 
 namespace bdd {
 
@@ -13,11 +15,11 @@ CulinaryEngine::CulinaryEngine() {
             "Double Half-Pound Dry-Aged Smash Stack",
             2.45,
             {
-                {"80/20 Chuck-Brisket Grind", 226.8, 4.0},
-                {"Potato Brioche Bun", 65.0, 22.0},
-                {"Aged Sharp Cheddar", 42.0, 6.0},
-                {"Kosher Salt & Black Pepper", 3.5, 20.0},
-                {"Dill Pickle Chips & Diced White Onion", 30.0, 4.0}
+                {"80/20 Chuck-Brisket Grind", 226.8, 4.0, 8.20, {254.0, 17.2, 0.0, 20.0, 66.0}},
+                {"Potato Brioche Bun", 65.0, 22.0, 4.50, {285.0, 8.5, 49.0, 5.2, 460.0}},
+                {"Aged Sharp Cheddar", 42.0, 6.0, 9.80, {403.0, 22.9, 3.1, 33.3, 653.0}},
+                {"Kosher Salt & Black Pepper", 3.5, 20.0, 3.00, {0.0, 0.0, 0.0, 0.0, 38758.0}},
+                {"Dill Pickle Chips & Diced White Onion", 30.0, 4.0, 3.60, {24.0, 0.7, 5.1, 0.2, 620.0}}
             },
             {
                 {"griddle_zone_1", "preheat", 120.0, 232.0, 0.0, 0.0},
@@ -33,9 +35,9 @@ CulinaryEngine::CulinaryEngine() {
             "Triple-Cooked Beef Tallow Shoestring Fries",
             0.68,
             {
-                {"Russet Burbank Potatoes (6mm julienne)", 170.0, 4.0},
-                {"Rendered Beef Tallow", 500.0, 190.0},
-                {"Dextrose & Sea Salt Brine", 8.0, 75.0}
+                {"Russet Burbank Potatoes (6mm julienne)", 170.0, 4.0, 1.80, {79.0, 2.1, 18.1, 0.1, 6.0}},
+                {"Rendered Beef Tallow (absorbed portion)", 24.0, 190.0, 11.50, {902.0, 0.0, 0.0, 100.0, 0.0}},
+                {"Dextrose & Sea Salt Brine", 8.0, 75.0, 3.20, {180.0, 0.0, 45.0, 0.0, 19300.0}}
             },
             {
                 {"fry_basket_1", "blanch_brine", 240.0, 77.0, 0.0, 0.0},
@@ -51,10 +53,10 @@ CulinaryEngine::CulinaryEngine() {
             "Lacto-Fermented Umami Special Sauce",
             0.32,
             {
-                {"Egg Yolk & Avocado Oil Emulsion", 120.0, 4.0},
-                {"Finely Minced Dill Relish", 35.0, 4.0},
-                {"White Wine Vinegar & Mustard", 18.0, 4.0},
-                {"Smoked Paprika, Garlic & Onion Powder", 6.0, 20.0}
+                {"Egg Yolk & Avocado Oil Emulsion", 120.0, 4.0, 6.80, {680.0, 1.4, 0.6, 75.0, 310.0}},
+                {"Finely Minced Dill Relish", 35.0, 4.0, 3.90, {78.0, 0.5, 18.0, 0.3, 810.0}},
+                {"White Wine Vinegar & Mustard", 18.0, 4.0, 4.20, {42.0, 2.1, 3.8, 1.9, 690.0}},
+                {"Smoked Paprika, Garlic & Onion Powder", 6.0, 20.0, 14.00, {310.0, 13.0, 62.0, 7.5, 68.0}}
             },
             {
                 {"immersion_blender", "emulsify", 25.0, 6.0, 15.0, 8500.0},
@@ -67,10 +69,10 @@ CulinaryEngine::CulinaryEngine() {
             "Heritage Sage Sausage & Steam-Ring Egg Muffin",
             1.15,
             {
-                {"Sourdough English Muffin (split)", 57.0, 22.0},
-                {"Pasture-Raised Grade AA Egg", 55.0, 4.0},
-                {"Heritage Pork Sage Sausage Patty", 68.0, 4.0},
-                {"Cultured Butter & Sharp American-Style Cheddar", 28.0, 6.0}
+                {"Sourdough English Muffin (split)", 57.0, 22.0, 3.80, {235.0, 8.2, 46.0, 1.8, 415.0}},
+                {"Pasture-Raised Grade AA Egg", 55.0, 4.0, 5.40, {143.0, 12.6, 0.7, 9.5, 142.0}},
+                {"Heritage Pork Sage Sausage Patty", 68.0, 4.0, 7.90, {325.0, 16.5, 1.2, 28.0, 740.0}},
+                {"Cultured Butter & Sharp American-Style Cheddar", 28.0, 6.0, 9.20, {440.0, 17.5, 2.5, 39.0, 820.0}}
             },
             {
                 {"toaster_platen", "toast_and_butter", 45.0, 205.0, 4.0, 0.0},
@@ -85,9 +87,9 @@ CulinaryEngine::CulinaryEngine() {
             "Crystallized Maple-Infused Buttermilk Griddle Stack",
             1.38,
             {
-                {"Buttermilk Pancake Batter", 95.0, 12.0},
-                {"Dehydrated Grade-A Maple Crystals", 14.0, 20.0},
-                {"Thick-Cut Applewood Bacon & Folded Egg", 85.0, 4.0}
+                {"Buttermilk Pancake Batter", 95.0, 12.0, 3.10, {227.0, 6.4, 38.0, 5.1, 439.0}},
+                {"Dehydrated Grade-A Maple Crystals", 14.0, 20.0, 24.00, {380.0, 0.0, 95.0, 0.0, 12.0}},
+                {"Thick-Cut Applewood Bacon & Folded Egg", 85.0, 4.0, 9.60, {295.0, 19.2, 1.1, 23.5, 680.0}}
             },
             {
                 {"batter_dispenser", "deposit_cakes_with_crystals", 8.0, 178.0, 2.0, 0.0},
@@ -102,10 +104,10 @@ CulinaryEngine::CulinaryEngine() {
             "10-Piece Vacuum-Tumbled Tempura Chicken Nuggets",
             1.42,
             {
-                {"Skinless Chicken Breast & Rib Meat", 160.0, 2.0},
-                {"Chicken Skin Collagen Emulsion & Phosphate Brine", 25.0, 2.0},
-                {"Cornstarch, Rice Flour & Baking Powder Tempura Batter", 45.0, 8.0},
-                {"High-Oleic Peanut/Tallow Blend", 500.0, 185.0}
+                {"Skinless Chicken Breast & Rib Meat", 160.0, 2.0, 6.40, {120.0, 22.5, 0.0, 2.6, 65.0}},
+                {"Chicken Skin Collagen Emulsion & Phosphate Brine", 25.0, 2.0, 3.20, {195.0, 11.0, 1.5, 16.0, 980.0}},
+                {"Cornstarch, Rice Flour & Baking Powder Tempura Batter", 45.0, 8.0, 2.90, {355.0, 4.2, 81.0, 0.8, 520.0}},
+                {"High-Oleic Peanut/Tallow Fry Absorption", 18.0, 185.0, 7.50, {884.0, 0.0, 0.0, 100.0, 0.0}}
             },
             {
                 {"bowl_chopper", "emulsify_meat_paste", 40.0, 1.5, 45.0, 3200.0},
@@ -120,10 +122,10 @@ CulinaryEngine::CulinaryEngine() {
             "Brined Thigh-Fillet Crispy Chicken Sandwich",
             1.65,
             {
-                {"Boneless Chicken Thigh Fillet", 145.0, 4.0},
-                {"Buttermilk & Pickle-Brine Marinade", 40.0, 4.0},
-                {"Seasoned Wheat-Potato Dredge", 38.0, 20.0},
-                {"Toasted Potato Bun, Shredded Iceberg & Kewpie-Style Mayo", 85.0, 8.0}
+                {"Boneless Chicken Thigh Fillet", 145.0, 4.0, 5.90, {144.0, 19.6, 0.0, 7.0, 82.0}},
+                {"Buttermilk & Pickle-Brine Marinade", 40.0, 4.0, 2.40, {48.0, 3.3, 4.9, 1.5, 640.0}},
+                {"Seasoned Wheat-Potato Dredge & Fry Oil", 38.0, 20.0, 3.50, {420.0, 7.8, 64.0, 14.5, 790.0}},
+                {"Toasted Potato Bun, Shredded Iceberg & Kewpie-Style Mayo", 85.0, 8.0, 5.10, {275.0, 6.2, 34.0, 12.4, 430.0}}
             },
             {
                 {"pressure_fryer", "fry_fillet_sealed", 260.0, 175.0, 0.0, 0.0},
@@ -137,9 +139,9 @@ CulinaryEngine::CulinaryEngine() {
             "45%-Overrun Custard Soft-Serve & Crushed Cookie Flurry",
             0.92,
             {
-                {"14%-Butterfat Vanilla Custard Base", 180.0, 3.0},
-                {"Stabilizer & Dextrose Freezing-Point Depressant", 6.0, 3.0},
-                {"Crushed Dark Cocoa Sandwich Cookies", 32.0, 20.0}
+                {"14%-Butterfat Vanilla Custard Base", 180.0, 3.0, 3.60, {198.0, 4.1, 21.0, 11.2, 78.0}},
+                {"Stabilizer & Dextrose Freezing-Point Depressant", 6.0, 3.0, 6.50, {365.0, 0.0, 91.0, 0.0, 15.0}},
+                {"Crushed Dark Cocoa Sandwich Cookies", 32.0, 20.0, 6.90, {472.0, 4.8, 70.0, 19.5, 385.0}}
             },
             {
                 {"scraped_surface_freezer", "churn_and_inject_air", 45.0, -6.5, 25.0, 180.0},
@@ -153,9 +155,9 @@ CulinaryEngine::CulinaryEngine() {
             "9-Bar PID Double-Ristretto Caramel Macchiato",
             0.78,
             {
-                {"Medium-Dark Arabica Espresso Beans (18.5g dose)", 18.5, 21.0},
-                {"Whole Micro-Foamed Milk", 240.0, 4.0},
-                {"Burnt-Sugar Vanilla & Salted Caramel Reduction", 22.0, 22.0}
+                {"Medium-Dark Arabica Espresso Beans (18.5g dose)", 18.5, 21.0, 18.00, {9.0, 0.5, 1.5, 0.2, 5.0}},
+                {"Whole Micro-Foamed Milk", 240.0, 4.0, 1.45, {61.0, 3.2, 4.8, 3.3, 43.0}},
+                {"Burnt-Sugar Vanilla & Salted Caramel Reduction", 22.0, 22.0, 8.90, {315.0, 0.4, 74.0, 2.1, 290.0}}
             },
             {
                 {"conical_burr_grinder", "grind_260_micron", 6.5, 24.0, 15.0, 450.0},
@@ -175,9 +177,7 @@ const std::vector<MenuItem>& CulinaryEngine::catalog() const noexcept {
 std::vector<MenuItem> CulinaryEngine::by_category(Category cat) const {
     std::vector<MenuItem> filtered;
     for (const auto& item : catalog_) {
-        if (item.category == cat) {
-            filtered.push_back(item);
-        }
+        if (item.category == cat) filtered.push_back(item);
     }
     return filtered;
 }
@@ -242,6 +242,113 @@ std::string CulinaryEngine::export_grababot_plan(
         }
     }
     throw std::runtime_error("Unknown menu item id: " + item_id);
+}
+
+std::string CulinaryEngine::generate_bom_report(
+    const std::vector<BomOrderItem>& order,
+    bool as_json) const {
+    if (order.empty()) throw std::runtime_error("BOM order list cannot be empty.");
+
+    struct AggregatedIng {
+        double total_grams{0.0};
+        double total_cost_usd{0.0};
+    };
+
+    std::map<std::string, AggregatedIng> grocery_list;
+    double total_cost = 0.0;
+    double total_kcal = 0.0;
+    double total_protein = 0.0;
+    double total_carbs = 0.0;
+    double total_fat = 0.0;
+    double total_sodium_mg = 0.0;
+    double total_mass_g = 0.0;
+
+    for (const auto& line : order) {
+        if (line.quantity <= 0) throw std::runtime_error("Quantity must be >= 1 for " + line.item_id);
+        const MenuItem* found = nullptr;
+        for (const auto& item : catalog_) {
+            if (item.id == line.item_id) {
+                found = &item;
+                break;
+            }
+        }
+        if (!found) throw std::runtime_error("Unknown menu item id: " + line.item_id);
+
+        for (const auto& ing : found->ingredients) {
+            double scaled_g = ing.grams * static_cast<double>(line.quantity);
+            double factor = scaled_g / 100.0;
+            double ing_cost = (scaled_g / 1000.0) * ing.cost_per_kg_usd;
+
+            grocery_list[ing.name].total_grams += scaled_g;
+            grocery_list[ing.name].total_cost_usd += ing_cost;
+
+            total_mass_g += scaled_g;
+            total_cost += ing_cost;
+            total_kcal += ing.macros.kcal_per_100g * factor;
+            total_protein += ing.macros.protein_g_per_100g * factor;
+            total_carbs += ing.macros.carbs_g_per_100g * factor;
+            total_fat += ing.macros.fat_g_per_100g * factor;
+            total_sodium_mg += ing.macros.sodium_mg_per_100g * factor;
+        }
+    }
+
+    double kcal_per_dollar = (total_cost > 0.0) ? (total_kcal / total_cost) : 0.0;
+    double cents_per_100kcal = (total_kcal > 0.0) ? ((total_cost * 100.0) / (total_kcal / 100.0)) : 0.0;
+    double protein_per_dollar = (total_cost > 0.0) ? (total_protein / total_cost) : 0.0;
+
+    std::ostringstream oss;
+    oss << std::fixed << std::setprecision(2);
+
+    if (as_json) {
+        oss << "{\n  \"batch_summary\": {\n"
+            << "    \"total_mass_g\": " << total_mass_g << ",\n"
+            << "    \"total_cost_usd\": " << total_cost << ",\n"
+            << "    \"total_kcal\": " << total_kcal << ",\n"
+            << "    \"protein_g\": " << total_protein << ",\n"
+            << "    \"carbs_g\": " << total_carbs << ",\n"
+            << "    \"fat_g\": " << total_fat << ",\n"
+            << "    \"sodium_mg\": " << total_sodium_mg << ",\n"
+            << "    \"kcal_per_dollar\": " << kcal_per_dollar << ",\n"
+            << "    \"cents_per_100kcal\": " << cents_per_100kcal << ",\n"
+            << "    \"protein_g_per_dollar\": " << protein_per_dollar << "\n"
+            << "  },\n  \"grocery_bom\": [\n";
+        size_t idx = 0;
+        for (const auto& [name, agg] : grocery_list) {
+            oss << "    {\"ingredient\": \"" << name << "\""
+                << ", \"grams\": " << agg.total_grams
+                << ", \"oz\": " << (agg.total_grams / 28.3495)
+                << ", \"est_cost_usd\": " << agg.total_cost_usd << "}";
+            if (++idx < grocery_list.size()) oss << ",";
+            oss << "\n";
+        }
+        oss << "  ]\n}";
+        return oss.str();
+    }
+
+    oss << "=== BigDickDonalds Nutritional Macro & Batch Grocery BOM ===\n";
+    oss << "Order Line Items:\n";
+    for (const auto& line : order) {
+        oss << "  * " << line.quantity << "x " << line.item_id << "\n";
+    }
+    oss << "\n[Nutritional Macros & Energy Economics]\n"
+        << "  Total Mass:       " << total_mass_g << " g (" << (total_mass_g / 453.592) << " lb)\n"
+        << "  Total Energy:     " << total_kcal << " kcal\n"
+        << "  Protein / Carbs / Fat: " << total_protein << "g P | "
+        << total_carbs << "g C | " << total_fat << "g F\n"
+        << "  Sodium:           " << total_sodium_mg << " mg\n"
+        << "  Total Home Cost:  $" << total_cost << "\n"
+        << "  Energy Yield:     " << kcal_per_dollar << " kcal / $1.00 ("
+        << cents_per_100kcal << " cents per 100 kcal)\n"
+        << "  Protein Yield:    " << protein_per_dollar << " g protein / $1.00\n\n";
+
+    oss << "[Consolidated Grocery Bill of Materials (BOM)]\n";
+    for (const auto& [name, agg] : grocery_list) {
+        oss << "  - " << std::left << std::setw(54) << name
+            << std::right << std::setw(8) << agg.total_grams << " g ("
+            << std::setw(6) << (agg.total_grams / 28.3495) << " oz) | $"
+            << agg.total_cost_usd << "\n";
+    }
+    return oss.str();
 }
 
 } // namespace bdd
