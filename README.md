@@ -59,3 +59,11 @@ Run the containerized C++20 `.bdb` telemetry exporter and `GrabABot` fleet repla
 ```bash
 docker compose up --build
 ```
+
+## Docker & Fleet Deployment (`v1.2.0`)
+
+Run the containerized C++20 `.bdb` telemetry exporter and `GrabABot` fleet replay bridge via Docker Compose:
+
+```bash
+docker compose up --build
+```
