@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iomanip>
+#include <limits>
 #include <sstream>
 #include <stdexcept>
 
@@ -97,27 +98,41 @@ std::vector<ScheduledStep> PowerScheduler::schedule_batch(
             for (size_t i = 0; i < found->steps.size(); ++i) {
                 const auto& st = found->steps[i];
                 auto p = map_tool_power(st.tool, st.action);
+                const double bus_limit = (p.circuit_bus == "240V_Thermal_A")
+                    ? config_.circuit_a_240v_watts
+                    : config_.circuit_b_120v_watts;
+                if (p.watts > config_.max_total_watts || p.watts > bus_limit) {
+                    throw std::runtime_error(
+                        "Panel budget too low: " + found->id + " step " + st.tool + "." + st.action +
+                        " needs " + std::to_string(static_cast<int>(p.watts)) + " W on " + p.circuit_bus);
+                }
+
                 double candidate_t = earliest_start;
                 bool delayed = false;
 
                 while (true) {
-                    bool conflict = false;
-                    // Check across the step window at 1-second resolution
-                    for (double probe = candidate_t; probe < candidate_t + st.duration_sec; probe += 1.0) {
-                        double total_w = active_load_at(probe, "") + p.watts;
-                        double bus_w = active_load_at(probe, p.circuit_bus) + p.watts;
-                        double bus_limit = (p.circuit_bus == "240V_Thermal_A")
-                            ? config_.circuit_a_240v_watts
-                            : config_.circuit_b_120v_watts;
-
-                        if (total_w > config_.max_total_watts || bus_w > bus_limit) {
-                            conflict = true;
-                            break;
+                    // Load only rises where a scheduled step starts, so checking the window's
+                    // opening and every start inside it covers the whole window.
+                    std::vector<double> probes{candidate_t};
+                    for (const auto& s : scheduled) {
+                        if (s.start_sec > candidate_t && s.start_sec < candidate_t + st.duration_sec) {
+                            probes.push_back(s.start_sec);
                         }
                     }
-                    if (!conflict) break;
+                    double resume_t = -1.0;
+                    for (double probe : probes) {
+                        if (active_load_at(probe, "") + p.watts <= config_.max_total_watts &&
+                            active_load_at(probe, p.circuit_bus) + p.watts <= bus_limit) continue;
+                        // Nothing frees up before the first step active here ends.
+                        double first_end = std::numeric_limits<double>::infinity();
+                        for (const auto& s : scheduled) {
+                            if (probe >= s.start_sec && probe < s.end_sec) first_end = std::min(first_end, s.end_sec);
+                        }
+                        resume_t = std::max(resume_t, first_end);
+                    }
+                    if (resume_t < 0.0) break;
                     delayed = true;
-                    candidate_t += 1.0;
+                    candidate_t = resume_t;
                 }
 
                 ScheduledStep entry{

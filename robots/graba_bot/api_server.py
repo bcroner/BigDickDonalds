@@ -57,7 +57,7 @@ class ThreadedKitchenHTTPServer(ThreadingHTTPServer):
 
 
 class KitchenAPIHandler(BaseHTTPRequestHandler):
-    server_version = "BigDickDonalds-KitchenAPI/1.4.0"
+    server_version = "BigDickDonalds-KitchenAPI/1.5.0"
 
     def log_message(self, fmt: str, *args) -> None:
         print(f"[KitchenAPI] {self.address_string()} - {fmt % args}")
@@ -149,13 +149,23 @@ class KitchenAPIHandler(BaseHTTPRequestHandler):
                 self._send_json(200, {
                     "status": "ok",
                     "service": "BigDickDonalds & SophiesBakeries Kitchen API",
-                    "version": "1.4.0",
+                    "version": "1.5.0",
                     "ws_clients": len(WS_CLIENTS),
                 })
             elif parsed.path == "/api/menu":
-                raw = run_bdd_cli(["--menu"])
-                items = [line.strip() for line in raw.splitlines() if line.strip().startswith("[")]
-                self._send_json(200, {"count": len(items), "catalog": items})
+                filters = []
+                for key in ("chain", "category", "search"):
+                    if qs.get(key):
+                        filters += [f"--{key}", qs[key][0]]
+                raw = run_bdd_cli(["--menu", *filters])
+                lines = [line.strip() for line in raw.splitlines() if line.strip().startswith("[")]
+                items = json.loads(run_bdd_cli(["--menu", *filters, "--json"]))
+                self._send_json(200, {"count": len(items), "items": items, "catalog": lines})
+            elif parsed.path == "/api/chains":
+                self._send_json(200, json.loads(run_bdd_cli(["--chains", "--json"])))
+            elif parsed.path.startswith("/api/item/"):
+                item_id = parsed.path.split("/api/item/", 1)[1]
+                self._send_json(200, json.loads(run_bdd_cli(["--info", item_id, "--json"])))
             elif parsed.path == "/api/standard":
                 self._send_json(200, json.loads(run_bdd_cli(["--standard", "--json"])))
             elif parsed.path.startswith("/api/plan/"):
@@ -172,6 +182,8 @@ class KitchenAPIHandler(BaseHTTPRequestHandler):
                 self._send_json(200, {"file": full_path, "archive": archive})
             else:
                 self._send_json(404, {"error": f"Unknown endpoint: {parsed.path}"})
+        except subprocess.CalledProcessError as exc:
+            self._send_json(400, {"error": (exc.output or str(exc)).strip()})
         except Exception as exc:
             self._send_json(400, {"error": str(exc)})
 
@@ -217,6 +229,8 @@ class KitchenAPIHandler(BaseHTTPRequestHandler):
                 self._send_json(202, {"status": "dispatched", "recipe_id": item_id, "protocol": proto})
             else:
                 self._send_json(404, {"error": f"Unknown endpoint: {parsed.path}"})
+        except subprocess.CalledProcessError as exc:
+            self._send_json(400, {"error": (exc.output or str(exc)).strip()})
         except Exception as exc:
             self._send_json(400, {"error": str(exc)})
 

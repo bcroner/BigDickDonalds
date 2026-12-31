@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 #include <deque>
 #include <iostream>
@@ -369,7 +370,7 @@ int main() {
     if (!glfwInit()) return 1;
 
     GLFWwindow* window = glfwCreateWindow(
-        1440, 900, "BigDickDonalds & SophiesBakeries <-> GrabABot 3D Digital Twin (v1.3.0)", nullptr, nullptr);
+        1440, 900, "BigDickDonalds & SophiesBakeries <-> GrabABot 3D Digital Twin (v1.5.0)", nullptr, nullptr);
     if (!window) {
         glfwTerminate();
         return 1;
@@ -392,6 +393,7 @@ int main() {
     float pitch = 24.0f;
     float dist = 5.4f;
     float sim_speed = 15.0f;
+    char menu_search[96]{};
     double last_time = glfwGetTime();
 
     while (!glfwWindowShouldClose(window)) {
@@ -483,17 +485,31 @@ int main() {
         ImGui::SetNextWindowPos(ImVec2(960, 16), ImGuiCond_FirstUseEver);
         ImGui::SetNextWindowSize(ImVec2(460, 840), ImGuiCond_FirstUseEver);
         ImGui::Begin("BigDickDonalds & SophiesBakeries Order Console");
-        ImGui::Text("Click any of the 13 recipes to dispatch to GrabABot:");
-        ImGui::Separator();
-
-        for (const auto& item : engine.catalog()) {
-            std::string prefix = (item.category == bdd::Category::SophiesArtisanBakery) ? "[Bakery] " : "[BDD] ";
-            std::string label = prefix + item.name + " ($" +
-                                std::to_string(item.estimated_cost_usd).substr(0, 4) + ")##" + item.id;
-            if (ImGui::Button(label.c_str(), ImVec2(-1.0f, 24.0f))) {
-                enqueue_recipe(state, item);
+        ImGui::Text("%zu recipes. Click one to dispatch to GrabABot:", engine.catalog().size());
+        ImGui::InputTextWithHint("##menu_search", "Search recipes, chains or originals",
+                                 menu_search, sizeof(menu_search));
+        ImGui::BeginChild("menu", ImVec2(0.0f, 380.0f));
+        const auto hits = engine.filter({"", "", menu_search});
+        if (hits.empty()) ImGui::TextUnformatted("No recipes match.");
+        for (const auto& chain : engine.chains()) {
+            std::vector<const bdd::MenuItem*> chain_hits;
+            for (const auto* item : hits) {
+                if (item->chain == chain.key) chain_hits.push_back(item);
+            }
+            if (chain_hits.empty()) continue;
+            if (menu_search[0] != '\0') ImGui::SetNextItemOpen(true);
+            const std::string header = chain.name + " (" + std::to_string(chain_hits.size()) + ")###" + chain.key;
+            if (!ImGui::CollapsingHeader(header.c_str())) continue;
+            for (const auto* item : chain_hits) {
+                char cost[16];
+                std::snprintf(cost, sizeof(cost), "%.2f", item->estimated_cost_usd);
+                const std::string label = item->name + " ($" + cost + ")##" + item->id;
+                if (ImGui::Button(label.c_str(), ImVec2(-1.0f, 24.0f))) {
+                    enqueue_recipe(state, *item);
+                }
             }
         }
+        ImGui::EndChild();
 
         ImGui::Separator();
         ImGui::Text("8-Person Family & Bakery Batches:");

@@ -14,16 +14,37 @@
     button { background: #2563eb; color: #fff; border: none; border-radius: 8px; padding: 10px 12px; font-weight: 600; cursor: pointer; margin-top: 8px; }
     button:hover { background: #1d4ed8; }
     button.sec { background: #059669; }
+    .bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .bar input, .bar select { background: #0f172a; color: #f1f5f9; border: 1px solid #475569; border-radius: 8px; padding: 10px; font-size: 1rem; min-height: 44px; box-sizing: border-box; }
+    .bar input { flex: 1 1 220px; }
+    .bar select { flex: 0 1 240px; min-width: 0; }
+    .meta { color: #94a3b8; font-size: 0.82rem; margin-top: 4px; }
+    .row { display: flex; gap: 8px; }
+    .row button { flex: 1; }
+    button.alt { background: #334155; }
+    #order { list-style: none; padding: 0; margin: 0 0 8px; }
+    #order li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0; }
+    #order button { margin: 0; }
+    :focus-visible { outline: 3px solid #fbbf24; outline-offset: 2px; }
     pre { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; overflow-x: auto; font-size: 0.82rem; max-height: 320px; }
   </style>
 </head>
 <body>
   <h1>BigDickDonalds &amp; Sophie's Bakeries Kiosk</h1>
   <div class="sub" id="wsStatus">Connecting to GrabABot WebSocket...</div>
+  <div class="bar">
+    <input id="search" type="search" placeholder="Search recipes, chains or originals" aria-label="Search the menu" />
+    <select id="chain" aria-label="Restaurant"><option value="">All restaurants</option></select>
+    <select id="category" aria-label="Category"><option value="">All categories</option></select>
+  </div>
+  <div class="sub" id="count" role="status">Loading menu...</div>
   <div class="grid" id="menuGrid"></div>
+  <button class="alt" id="more" hidden>Show more</button>
+  <h3 id="orderTitle">Order</h3>
+  <ul id="order"></ul>
   <div>
-    <button class="sec" onclick="runPresetBom()">8-Person Family BOM &amp; Macros</button>
-    <button class="sec" onclick="runPresetSchedule()">Check 240V/120V Breaker Schedule</button>
+    <button class="sec" onclick="runBom()">Groceries &amp; Macros</button>
+    <button class="sec" onclick="runSchedule()">Check 240V/120V Breaker Schedule</button>
     <button class="sec" onclick="exportBdb()">Export .bdb Archive</button>
   </div>
   <h3>Live Kitchen &amp; BriansDB (.bdb) Telemetry</h3>
@@ -34,20 +55,103 @@ const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') +
 ws.onopen = () => document.getElementById('wsStatus').textContent = 'WebSocket Live: Connected to GrabABot Kitchen API';
 ws.onmessage = (e) => { out.textContent = '[WS EVENT] ' + e.data + '\n\n' + out.textContent; };
 
-async function loadMenu() {
-  const res = await fetch('/api/menu');
-  const data = await res.json();
-  const grid = document.getElementById('menuGrid');
-  data.catalog.forEach(line => {
-    const m = line.match(/^\[([^\]]+)\]\s+(\S+)\s+\(([^)]+)\)\s+\|\s+Home Cost:\s+(\$\S+)/);
-    if (!m) return;
-    const [, cat, id, name, cost] = m;
-    const card = document.createElement('div');
-    card.className = 'card';
-    card.innerHTML = `<div><div class="tag">${cat}</div><strong>${name}</strong><div>${cost}</div></div>` +
-      `<button onclick="cookItem('${id}')">Cook with GrabABot</button>`;
-    grid.appendChild(card);
+const PAGE = 60;
+let menu = [], shown = PAGE;
+const order = new Map();
+const $ = id => document.getElementById(id);
+
+function el(tag, text, cls) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+}
+
+function button(text, onClick, cls, label) {
+  const b = el('button', text, cls);
+  b.onclick = onClick;
+  if (label) b.setAttribute('aria-label', label);
+  return b;
+}
+
+const pretty = text => text.replace(/_/g, ' ');
+
+function renderMenu() {
+  const words = $('search').value.toLowerCase().split(/\s+/).filter(Boolean);
+  const chain = $('chain').value, category = $('category').value;
+  const hits = menu.filter(m => {
+    const text = `${m.id} ${m.name} ${m.copycat_of} ${m.chain_name}`.toLowerCase();
+    return (!chain || m.chain === chain) && (!category || m.category === category) && words.every(w => text.includes(w));
   });
+  $('count').textContent = hits.length ? `${hits.length} of ${menu.length} recipes` : 'No recipes match. Try fewer words or another restaurant.';
+  $('menuGrid').replaceChildren(...hits.slice(0, shown).map(m => {
+    const card = el('div', undefined, 'card');
+    const body = el('div');
+    body.append(el('div', m.chain_name, 'tag'), el('strong', m.name));
+    if (m.copycat_of) body.append(el('div', `Modelled on ${m.copycat_of}`, 'meta'));
+    body.append(el('div', `$${m.est_cost_usd.toFixed(2)}` + (m.servings > 1 ? `, serves ${m.servings}` : '') +
+      ` · ${Math.round(m.kcal_per_serving)} kcal each`));
+    body.append(el('div', m.allergens.length ? `Contains ${m.allergens.map(pretty).join(', ')}` : 'No major allergens listed', 'meta'));
+    if (m.prep_ahead_hours) body.append(el('div', `Start ${m.prep_ahead_hours} h ahead`, 'meta'));
+    const row = el('div', undefined, 'row');
+    row.append(button('Add to order', () => changeOrder(m.id, 1), undefined, `Add ${m.name} to order`),
+               button('Recipe', () => showRecipe(m.id), 'alt', `Recipe for ${m.name}`),
+               button('Cook', () => cookItem(m.id), 'sec', `Cook ${m.name} with GrabABot`));
+    card.append(body, row);
+    return card;
+  }));
+  $('more').hidden = hits.length <= shown;
+}
+
+function changeOrder(id, delta) {
+  const quantity = (order.get(id) || 0) + delta;
+  if (quantity > 0) order.set(id, quantity); else order.delete(id);
+  renderOrder();
+}
+
+function renderOrder() {
+  $('orderTitle').textContent = order.size ? 'Order' : 'Order (empty, so the 8-person family batch is used)';
+  $('order').replaceChildren(...[...order].map(([id, quantity]) => {
+    const name = menu.find(m => m.id === id).name;
+    const li = el('li');
+    const controls = el('span');
+    controls.append(button('−', () => changeOrder(id, -1), 'alt', `Remove one ${name}`), ' ',
+                    button('+', () => changeOrder(id, 1), 'alt', `Add one ${name}`));
+    li.append(el('span', `${quantity} × ${name}`), controls);
+    return li;
+  }));
+}
+
+function currentOrder() {
+  return order.size ? [...order].map(([item_id, quantity]) => ({item_id, quantity})) : familyOrder;
+}
+
+async function showRecipe(id) {
+  const res = await fetch('/api/item/' + encodeURIComponent(id));
+  const r = await res.json();
+  if (!res.ok) { out.textContent = r.error; return; }
+  out.textContent = [r.name, '',
+    ...(r.min_core_temp_c ? [`Cook to at least ${r.min_core_temp_c} °C at the core`, ''] : []),
+    ...r.ingredients.map(i => `${i.grams} g  ${i.name}`), '',
+    ...r.steps.map(s => `${s.seq}. ${pretty(s.action)} (${s.duration_sec} s, ${s.temp_c} °C)`)].join('\n');
+  out.scrollIntoView({block: 'nearest'});
+}
+
+async function loadMenu() {
+  try {
+    const [menuRes, chainRes] = await Promise.all([fetch('/api/menu'), fetch('/api/chains')]);
+    if (!menuRes.ok || !chainRes.ok) throw new Error('bad response');
+    menu = (await menuRes.json()).items;
+    for (const c of await chainRes.json()) $('chain').append(new Option(`${c.name} (${c.items})`, c.key));
+    for (const c of [...new Set(menu.map(m => m.category))].sort()) $('category').append(new Option(pretty(c), c));
+  } catch (err) {
+    $('count').textContent = 'The menu could not be loaded. Check that the kitchen API is running, then reload.';
+    return;
+  }
+  for (const id of ['search', 'chain', 'category']) $(id).addEventListener('input', () => { shown = PAGE; renderMenu(); });
+  $('more').onclick = () => { shown += PAGE; renderMenu(); };
+  renderMenu();
+  renderOrder();
 }
 
 async function cookItem(id) {
@@ -65,18 +169,18 @@ const familyOrder = [
   {item_id: 'mccafe_caramel_macchiato', quantity: 4}
 ];
 
-async function runPresetBom() {
+async function runBom() {
   const res = await fetch('/api/bom', {
     method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({order: familyOrder})
+    body: JSON.stringify({order: currentOrder()})
   });
   out.textContent = JSON.stringify(await res.json(), null, 2);
 }
 
-async function runPresetSchedule() {
+async function runSchedule() {
   const res = await fetch('/api/schedule', {
     method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({order: familyOrder, max_watts: 7200})
+    body: JSON.stringify({order: currentOrder(), max_watts: 7200})
   });
   out.textContent = JSON.stringify(await res.json(), null, 2);
 }
@@ -84,7 +188,7 @@ async function runPresetSchedule() {
 async function exportBdb() {
   const res = await fetch('/api/bdb/export', {
     method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({filename: 'kiosk_family_feast.bdb', order: familyOrder, max_watts: 7200})
+    body: JSON.stringify({filename: 'kiosk_order.bdb', order: currentOrder(), max_watts: 7200})
   });
   out.textContent = JSON.stringify(await res.json(), null, 2);
 }

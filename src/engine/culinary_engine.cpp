@@ -1,11 +1,91 @@
 #include "bdd/culinary_engine.hpp"
+#include "../menu/menu_data.hpp"
+#include "bdd/json_util.hpp"
 #include <algorithm>
+#include <cctype>
 #include <iomanip>
 #include <map>
 #include <sstream>
 #include <stdexcept>
 
 namespace bdd {
+
+namespace {
+
+std::string normalize(const std::string& text) {
+    std::string out;
+    for (unsigned char c : text) {
+        if (std::isalnum(c)) out += static_cast<char>(std::tolower(c));
+    }
+    return out;
+}
+
+std::string lower(std::string text) {
+    for (char& c : text) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return text;
+}
+
+std::string json_list(const std::vector<std::string>& values) {
+    std::string out = "[";
+    for (size_t i = 0; i < values.size(); ++i) {
+        if (i > 0) out += ", ";
+        out += json_quote(values[i]);
+    }
+    return out + "]";
+}
+
+std::string join(const std::vector<std::string>& values) {
+    std::string out;
+    for (const auto& v : values) out += (out.empty() ? "" : ", ") + v;
+    return out;
+}
+
+// The original thirteen recipes predate the chain menus, so their chain, serving and
+// food-safety details live here. cook_step is the action the core probe follows.
+void annotate_house_recipes(std::vector<MenuItem>& catalog) {
+    struct Note {
+        const char* id;
+        const char* chain;
+        const char* copycat_of;
+        int servings;
+        double min_core_temp_c;
+        const char* cook_step;
+        std::vector<std::string> allergens;
+    };
+    const std::vector<Note> notes = {
+        {"double_quarter_smash", "mcdonalds", "Double Quarter Pounder with Cheese", 1, 71.1, "flip_and_cheese", {"egg", "milk", "wheat"}},
+        {"tallow_shoestring_fries", "mcdonalds", "World Famous Fries (original tallow era)", 1, 0.0, "", {}},
+        {"secret_emulsion_sauce", "mcdonalds", "Big Mac Sauce", 6, 0.0, "", {"egg"}},
+        {"sausage_egg_mcmuffin", "mcdonalds", "Sausage McMuffin with Egg", 1, 71.1, "sear_sausage", {"egg", "milk", "wheat"}},
+        {"maple_mcgriddle_stack", "mcdonalds", "Bacon, Egg & Cheese McGriddles", 1, 71.1, "fold_scrambled_egg", {"egg", "milk", "wheat"}},
+        {"tempura_chicken_nuggets", "mcdonalds", "Chicken McNuggets (10 pc)", 1, 73.9, "par_set_and_crisp_fry", {"peanut"}},
+        {"buttermilk_crispy_mcchicken", "mcdonalds", "McChicken", 1, 73.9, "fry_fillet_sealed", {"egg", "milk", "soy", "wheat"}},
+        {"overrun_vanilla_mcflurry", "mcdonalds", "McFlurry with Oreo Cookies", 1, 0.0, "", {"egg", "milk", "soy", "wheat"}},
+        {"mccafe_caramel_macchiato", "mcdonalds", "McCafe Caramel Macchiato", 1, 0.0, "", {"milk"}},
+        {"butter_croissant_8pack", "sophies_bakeries", "", 8, 0.0, "", {"milk", "wheat"}},
+        {"country_sourdough_boule", "sophies_bakeries", "", 8, 0.0, "", {"wheat"}},
+        {"potato_brioche_buns_8pack", "sophies_bakeries", "", 8, 0.0, "", {"egg", "milk", "wheat"}},
+        {"brown_butter_cinnamon_rolls_8pack", "sophies_bakeries", "", 8, 0.0, "", {"egg", "milk", "wheat"}},
+    };
+    for (const auto& note : notes) {
+        const auto item = std::find_if(catalog.begin(), catalog.end(),
+                                       [&](const MenuItem& m) { return m.id == note.id; });
+        if (item == catalog.end()) throw std::runtime_error(std::string("Missing house recipe: ") + note.id);
+        item->chain = note.chain;
+        item->copycat_of = note.copycat_of;
+        item->servings = note.servings;
+        item->min_core_temp_c = note.min_core_temp_c;
+        item->allergens = note.allergens;
+        if (note.min_core_temp_c > 0.0) {
+            const auto cooked = std::find_if(item->steps.begin(), item->steps.end(),
+                                             [&](const ActuatorStep& s) { return s.action == note.cook_step; });
+            if (cooked == item->steps.end()) throw std::runtime_error(std::string("Missing cook step in ") + note.id);
+            item->steps.insert(cooked + 1, CulinaryEngine::core_probe_step(note.min_core_temp_c));
+        }
+    }
+}
+
+} // namespace
 
 CulinaryEngine::CulinaryEngine() {
     catalog_ = {
@@ -95,6 +175,8 @@ CulinaryEngine::CulinaryEngine() {
                 {"batter_dispenser", "deposit_cakes_with_crystals", 8.0, 178.0, 2.0, 0.0},
                 {"griddle_zone_2", "bake_cakes", 95.0, 178.0, 0.0, 0.0},
                 {"spatula_blade", "flip_cakes", 50.0, 178.0, 2.5, 0.0},
+                {"griddle_zone_2", "render_bacon", 360.0, 180.0, 8.0, 0.0},
+                {"griddle_zone_2", "fold_scrambled_egg", 120.0, 150.0, 2.0, 0.0},
                 {"gripper_arm", "assemble_mcgriddle", 10.0, 70.0, 3.0, 0.0}
             }
         },
@@ -235,6 +317,10 @@ CulinaryEngine::CulinaryEngine() {
             }
         }
     };
+
+    annotate_house_recipes(catalog_);
+    menu::append_chain_menus(chains_, catalog_);
+    chains_.push_back({"sophies_bakeries", "Sophie's Bakeries", {"sophies", "sophiesbakery"}});
 }
 
 const std::vector<MenuItem>& CulinaryEngine::catalog() const noexcept {
@@ -249,6 +335,198 @@ std::vector<MenuItem> CulinaryEngine::by_category(Category cat) const {
     return filtered;
 }
 
+const std::vector<ChainInfo>& CulinaryEngine::chains() const noexcept {
+    return chains_;
+}
+
+const ChainInfo& CulinaryEngine::find_chain(const std::string& name_or_alias) const {
+    const std::string wanted = normalize(name_or_alias);
+    if (!wanted.empty()) {
+        for (const auto& c : chains_) {
+            if (normalize(c.key) == wanted || normalize(c.name) == wanted ||
+                std::find(c.aliases.begin(), c.aliases.end(), wanted) != c.aliases.end()) {
+                return c;
+            }
+        }
+    }
+    throw std::runtime_error("Unknown chain: " + name_or_alias + " (see --chains)");
+}
+
+const MenuItem& CulinaryEngine::find_item(const std::string& item_id) const {
+    for (const auto& item : catalog_) {
+        if (item.id == item_id) return item;
+    }
+    throw std::runtime_error("Unknown menu item id: " + item_id);
+}
+
+std::vector<const MenuItem*> CulinaryEngine::filter(const MenuFilter& f) const {
+    const std::string chain_key = f.chain.empty() ? "" : find_chain(f.chain).key;
+    std::vector<std::string> words;
+    std::istringstream search(lower(f.search));
+    for (std::string word; search >> word;) words.push_back(word);
+
+    std::vector<const MenuItem*> out;
+    bool category_exists = f.category.empty();
+    for (const auto& item : catalog_) {
+        const bool category_ok = f.category.empty() || category_name(item.category) == f.category;
+        category_exists = category_exists || category_ok;
+        if (!category_ok || (!chain_key.empty() && item.chain != chain_key)) continue;
+        if (!words.empty()) {
+            const std::string text = lower(item.id + " " + item.name + " " + item.copycat_of + " " +
+                                           find_chain(item.chain).name);
+            if (!std::all_of(words.begin(), words.end(),
+                             [&](const std::string& w) { return text.find(w) != std::string::npos; })) continue;
+        }
+        out.push_back(&item);
+    }
+    if (!category_exists) throw std::runtime_error("Unknown category: " + f.category);
+    return out;
+}
+
+NutritionTotals CulinaryEngine::nutrition(const MenuItem& item) {
+    NutritionTotals t;
+    for (const auto& ing : item.ingredients) {
+        const double factor = ing.grams / 100.0;
+        t.mass_g += ing.grams;
+        t.cost_usd += ing.grams / 1000.0 * ing.cost_per_kg_usd;
+        t.kcal += ing.macros.kcal_per_100g * factor;
+        t.protein_g += ing.macros.protein_g_per_100g * factor;
+        t.carbs_g += ing.macros.carbs_g_per_100g * factor;
+        t.fat_g += ing.macros.fat_g_per_100g * factor;
+        t.sodium_mg += ing.macros.sodium_mg_per_100g * factor;
+    }
+    return t;
+}
+
+ActuatorStep CulinaryEngine::core_probe_step(double min_core_temp_c) {
+    return {"core_probe", "verify_core_temp", 6.0, min_core_temp_c, 1.0, 0.0};
+}
+
+std::string CulinaryEngine::export_chains_json() const {
+    std::map<std::string, int> counts;
+    for (const auto& item : catalog_) counts[item.chain]++;
+    std::ostringstream oss;
+    oss << "[\n";
+    for (size_t i = 0; i < chains_.size(); ++i) {
+        const auto& c = chains_[i];
+        oss << "  {\"key\": " << json_quote(c.key) << ", \"name\": " << json_quote(c.name)
+            << ", \"items\": " << counts[c.key] << "}" << (i + 1 < chains_.size() ? "," : "") << "\n";
+    }
+    oss << "]";
+    return oss.str();
+}
+
+std::string CulinaryEngine::export_menu_json(const MenuFilter& f) const {
+    const auto items = filter(f);
+    std::ostringstream oss;
+    oss << std::fixed << std::setprecision(2) << "[\n";
+    for (size_t i = 0; i < items.size(); ++i) {
+        const auto& item = *items[i];
+        const auto n = nutrition(item);
+        const double per = 1.0 / item.servings;
+        oss << "  {\"id\": " << json_quote(item.id)
+            << ", \"name\": " << json_quote(item.name)
+            << ", \"chain\": " << json_quote(item.chain)
+            << ", \"chain_name\": " << json_quote(find_chain(item.chain).name)
+            << ", \"copycat_of\": " << json_quote(item.copycat_of)
+            << ", \"category\": " << json_quote(category_name(item.category))
+            << ", \"est_cost_usd\": " << item.estimated_cost_usd
+            << ", \"servings\": " << item.servings
+            << ", \"kcal_per_serving\": " << n.kcal * per
+            << ", \"protein_g_per_serving\": " << n.protein_g * per
+            << ", \"prep_ahead_hours\": " << item.prep_ahead_hours
+            << ", \"min_core_temp_c\": " << item.min_core_temp_c
+            << ", \"allergens\": " << json_list(item.allergens) << "}"
+            << (i + 1 < items.size() ? "," : "") << "\n";
+    }
+    oss << "]";
+    return oss.str();
+}
+
+std::string CulinaryEngine::export_menu_markdown() const {
+    std::ostringstream oss;
+    oss << std::fixed;
+    oss << "<!-- Generated by: bdd_cli --menu --markdown > docs/MENU.md -->\n"
+        << "# Full Copycat Menu\n\n"
+        << catalog_.size() << " recipes across " << chains_.size() << " menus. "
+        << "Cost and energy are estimates from the ingredient library; energy is per serving.\n";
+    for (const auto& chain : chains_) {
+        oss << "\n## " << chain.name << "\n\n"
+            << "| Item ID | Recipe | Modelled on | Serves | Cost | kcal each |\n"
+            << "| :--- | :--- | :--- | ---: | ---: | ---: |\n";
+        for (const auto& item : catalog_) {
+            if (item.chain != chain.key) continue;
+            oss << "| `" << item.id << "` | " << item.name << " | "
+                << (item.copycat_of.empty() ? "House recipe" : item.copycat_of) << " | " << item.servings
+                << " | $" << std::setprecision(2) << item.estimated_cost_usd
+                << " | " << std::setprecision(0) << nutrition(item).kcal / item.servings << " |\n";
+        }
+    }
+    return oss.str();
+}
+
+std::string CulinaryEngine::export_item_info(const std::string& item_id, bool as_json) const {
+    const auto& item = find_item(item_id);
+    const auto n = nutrition(item);
+    const double per = 1.0 / item.servings;
+    std::ostringstream oss;
+    oss << std::fixed << std::setprecision(2);
+
+    if (as_json) {
+        oss << "{\n  \"id\": " << json_quote(item.id)
+            << ",\n  \"name\": " << json_quote(item.name)
+            << ",\n  \"chain\": " << json_quote(item.chain)
+            << ",\n  \"copycat_of\": " << json_quote(item.copycat_of)
+            << ",\n  \"category\": " << json_quote(category_name(item.category))
+            << ",\n  \"est_cost_usd\": " << item.estimated_cost_usd
+            << ",\n  \"servings\": " << item.servings
+            << ",\n  \"prep_ahead_hours\": " << item.prep_ahead_hours
+            << ",\n  \"min_core_temp_c\": " << item.min_core_temp_c
+            << ",\n  \"allergens\": " << json_list(item.allergens)
+            << ",\n  \"per_serving\": {\"kcal\": " << n.kcal * per << ", \"protein_g\": " << n.protein_g * per
+            << ", \"carbs_g\": " << n.carbs_g * per << ", \"fat_g\": " << n.fat_g * per
+            << ", \"sodium_mg\": " << n.sodium_mg * per << "}"
+            << ",\n  \"ingredients\": [\n";
+        for (size_t i = 0; i < item.ingredients.size(); ++i) {
+            oss << "    {\"name\": " << json_quote(item.ingredients[i].name)
+                << ", \"grams\": " << item.ingredients[i].grams << "}"
+                << (i + 1 < item.ingredients.size() ? "," : "") << "\n";
+        }
+        oss << "  ],\n  \"steps\": [\n";
+        for (size_t i = 0; i < item.steps.size(); ++i) {
+            const auto& s = item.steps[i];
+            oss << "    {\"seq\": " << (i + 1) << ", \"tool\": " << json_quote(s.tool)
+                << ", \"action\": " << json_quote(s.action) << ", \"duration_sec\": " << s.duration_sec
+                << ", \"temp_c\": " << s.target_temp_c << "}" << (i + 1 < item.steps.size() ? "," : "") << "\n";
+        }
+        oss << "  ]\n}";
+        return oss.str();
+    }
+
+    oss << "=== " << item.name << " ===\n" << find_chain(item.chain).name;
+    if (!item.copycat_of.empty()) oss << " | Modelled on: " << item.copycat_of;
+    oss << "\nServes " << item.servings << " | Home cost $" << item.estimated_cost_usd << "\n"
+        << "Per serving: " << n.kcal * per << " kcal | " << n.protein_g * per << "g P | "
+        << n.carbs_g * per << "g C | " << n.fat_g * per << "g F | " << n.sodium_mg * per << " mg sodium\n"
+        << "Allergens: " << (item.allergens.empty() ? "none of the US Big 9 in the listed ingredients" : join(item.allergens)) << "\n";
+    if (item.prep_ahead_hours > 0.0) oss << "Start " << item.prep_ahead_hours << " h ahead (brine, proof or freeze)\n";
+    if (item.min_core_temp_c > 0.0) {
+        oss << "Cook to at least " << item.min_core_temp_c << " C / "
+            << item.min_core_temp_c * 9.0 / 5.0 + 32.0 << " F at the core\n";
+    }
+    oss << "\nIngredients\n";
+    for (const auto& ing : item.ingredients) oss << "  " << std::setw(8) << ing.grams << " g  " << ing.name << "\n";
+    oss << "\nMethod\n";
+    for (size_t i = 0; i < item.steps.size(); ++i) {
+        const auto& s = item.steps[i];
+        std::string action = s.action;
+        std::replace(action.begin(), action.end(), '_', ' ');
+        oss << "  " << (i + 1) << ". " << action << " (" << s.tool << ", " << s.duration_sec << " s, "
+            << s.target_temp_c << " C)\n";
+    }
+    return oss.str();
+}
+
 std::string CulinaryEngine::category_name(Category cat) {
     switch (cat) {
         case Category::BurgersAndFries:      return "burgers_and_fries";
@@ -257,6 +535,16 @@ std::string CulinaryEngine::category_name(Category cat) {
         case Category::FrozenThermodynamics: return "frozen_thermodynamics";
         case Category::McCafeCalibration:    return "mccafe_calibration";
         case Category::SophiesArtisanBakery: return "sophies_artisan_bakery";
+        case Category::HotDogsAndSausages:   return "hot_dogs_and_sausages";
+        case Category::TacosAndBurritos:     return "tacos_and_burritos";
+        case Category::SubsAndSandwiches:    return "subs_and_sandwiches";
+        case Category::PizzaAndPasta:        return "pizza_and_pasta";
+        case Category::BowlsAndPlates:       return "bowls_and_plates";
+        case Category::Seafood:              return "seafood";
+        case Category::SidesAndSnacks:       return "sides_and_snacks";
+        case Category::SaucesAndDips:        return "sauces_and_dips";
+        case Category::Drinks:               return "drinks";
+        case Category::SweetsAndBakery:      return "sweets_and_bakery";
     }
     return "unknown";
 }
@@ -292,6 +580,11 @@ std::string CulinaryEngine::export_grababot_plan(
             oss << "  \"category\": \"" << category_name(item.category) << "\",\n";
             oss << "  \"recipe_id\": \"" << item.id << "\",\n";
             oss << "  \"est_cost_usd\": " << item.estimated_cost_usd << ",\n";
+            oss << "  \"chain\": " << json_quote(item.chain) << ",\n";
+            oss << "  \"servings\": " << item.servings << ",\n";
+            oss << "  \"prep_ahead_hours\": " << item.prep_ahead_hours << ",\n";
+            oss << "  \"min_core_temp_c\": " << item.min_core_temp_c << ",\n";
+            oss << "  \"allergens\": " << json_list(item.allergens) << ",\n";
             oss << "  \"trajectory_steps\": [\n";
             for (size_t i = 0; i < item.steps.size(); ++i) {
                 const auto& s = item.steps[i];
@@ -382,7 +675,7 @@ std::string CulinaryEngine::generate_bom_report(
             << "  },\n  \"grocery_bom\": [\n";
         size_t idx = 0;
         for (const auto& [name, agg] : grocery_list) {
-            oss << "    {\"ingredient\": \"" << name << "\""
+            oss << "    {\"ingredient\": " << json_quote(name)
                 << ", \"grams\": " << agg.total_grams
                 << ", \"oz\": " << (agg.total_grams / 28.3495)
                 << ", \"est_cost_usd\": " << agg.total_cost_usd << "}";

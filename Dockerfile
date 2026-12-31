@@ -19,7 +19,7 @@ RUN cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD=20 \
 # Stage 2: Minimal production runtime for GrabABot fleet nodes
 FROM python:3.12-slim-bookworm
 
-LABEL org.opencontainers.image.source="https://github.com"
+LABEL org.opencontainers.image.source="https://github.com/bcroner/BigDickDonalds"
 LABEL org.opencontainers.image.licenses="AGPL-3.0-or-later"
 
 WORKDIR /app
@@ -30,6 +30,7 @@ COPY LICENSE README.md ./
 RUN mkdir -p /data/bdb && chmod +x /app/robots/graba_bot/bridge.py
 
 ENV BDD_TELEMETRY_DIR=/data/bdb
+ENV BDD_CLI_PATH=/usr/local/bin/bdd_cli
 ENV GRABABOT_HOST=127.0.0.1
 ENV GRABABOT_PORT=5570
 
