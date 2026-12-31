@@ -2,7 +2,9 @@
 #include "bdd/culinary_engine.hpp"
 #include "bdd/power_scheduler.hpp"
 #include "bdd/sophies_standard.hpp"
+#include <iomanip>
 #include <iostream>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -16,14 +18,66 @@ int main(int argc, char** argv) {
     bdd::CulinaryEngine engine;
     bdd::SophiesBakeriesStandard standard;
 
-    if (argc < 2 || std::string(argv[1]) == "--menu") {
-        std::cout << "=== BigDickDonalds v0.9.0 Full Home Automation Menu ===\n";
-        for (const auto& item : engine.catalog()) {
-            std::cout << " [" << bdd::CulinaryEngine::category_name(item.category) << "] "
-                      << item.id << " (" << item.name
-                      << ") | Home Cost: $" << item.estimated_cost_usd << "\n";
+    const std::string command = (argc < 2) ? "--menu" : argv[1];
+
+    if (command == "--menu") {
+        try {
+            bdd::MenuFilter filter;
+            bool as_json = false, as_markdown = false;
+            for (int i = 2; i < argc; ++i) {
+                const std::string arg = argv[i];
+                if (arg == "--json") as_json = true;
+                else if (arg == "--markdown") as_markdown = true;
+                else if (arg == "--chain" && i + 1 < argc) filter.chain = argv[++i];
+                else if (arg == "--category" && i + 1 < argc) filter.category = argv[++i];
+                else if (arg == "--search" && i + 1 < argc) filter.search = argv[++i];
+                else throw std::runtime_error("Unexpected --menu argument: " + arg);
+            }
+            if (as_markdown) {
+                std::cout << engine.export_menu_markdown();
+                return 0;
+            }
+            if (as_json) {
+                std::cout << engine.export_menu_json(filter) << "\n";
+                return 0;
+            }
+            const auto items = engine.filter(filter);
+            std::cout << "=== BigDickDonalds v1.5.0 Full Home Automation Menu ===\n"
+                      << std::fixed << std::setprecision(2);
+            for (const auto* item : items) {
+                std::cout << " [" << bdd::CulinaryEngine::category_name(item->category) << "] "
+                          << item->id << " (" << item->name
+                          << ") | Home Cost: $" << item->estimated_cost_usd
+                          << " | " << engine.find_chain(item->chain).name << "\n";
+            }
+            return 0;
+        } catch (const std::exception& ex) {
+            std::cerr << "Error: " << ex.what() << "\n";
+            return 1;
+        }
+    }
+
+    if (command == "--chains") {
+        if (argc >= 3 && std::string(argv[2]) == "--json") {
+            std::cout << engine.export_chains_json() << "\n";
+            return 0;
+        }
+        for (const auto& c : engine.chains()) {
+            std::cout << std::left << std::setw(22) << c.key << c.name << " ("
+                      << engine.filter({c.key, "", ""}).size() << " items)\n";
         }
         return 0;
+    }
+
+    if (command == "--info" && argc >= 3) {
+        try {
+            const bool as_json = (argc >= 4 && std::string(argv[3]) == "--json");
+            std::cout << engine.export_item_info(argv[2], as_json) << "\n";
+            return 0;
+        } catch (const std::exception& ex) {
+            std::cerr << "Error: " << ex.what() << "\n";
+            return 1;
+        }
     }
 
     if (std::string(argv[1]) == "--standard") {
@@ -126,7 +180,9 @@ int main(int argc, char** argv) {
     }
 
     std::cerr << "Usage:\n"
-              << "  bdd_cli --menu\n"
+              << "  bdd_cli --menu [--chain NAME] [--category C] [--search WORDS] [--json | --markdown]\n"
+              << "  bdd_cli --chains [--json]\n"
+              << "  bdd_cli --info <item_id> [--json]\n"
               << "  bdd_cli --standard [--json]\n"
               << "  bdd_cli --plan <item_id> [--protocol ros2|grpc|websockets|udp|serial_can]\n"
               << "  bdd_cli --bom <item_id[:qty]> [<item_id[:qty]> ...] [--json]\n"
