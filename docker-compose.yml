@@ -39,3 +39,18 @@ services:
 
 volumes:
   bdd_archive_data:
+
+  kitchen-api-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ghcr.io/bcroner/bigdickdonalds:1.4.0
+    container_name: bdd-kitchen-api
+    ports:
+      - "8080:8080"
+    volumes:
+      - bdd_archive_data:/data/bdb
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    entrypoint: ["python3", "/app/robots/graba_bot/api_server.py"]
+    command: ["--host", "0.0.0.0", "--port", "8080"]

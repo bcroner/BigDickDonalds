@@ -22,6 +22,19 @@ jobs:
           ./build/bdd_cli --export-bdb /tmp/ci_batch.bdb double_quarter_smash:2 butter_croissant_8pack:1 mccafe_caramel_macchiato:2
           python3 robots/graba_bot/bridge.py --replay-bdb /tmp/ci_batch.bdb --protocol serial_can
           python3 robots/graba_bot/bridge.py --replay-bdb /tmp/ci_batch.bdb --protocol udp
+      - name: Verify Kitchen HTTP REST API Server
+        run: |
+          BASE="http://localhost:18080"
+          python3 robots/graba_bot/api_server.py --host 127.0.0.1 --port 18080 &
+          API_PID=$!
+          sleep 1
+          curl -sf "$BASE/" | grep -q "BigDickDonalds"
+          curl -sf "$BASE/health" | grep -q '"status": "ok"'
+          curl -sf "$BASE/api/menu" | grep -q '"count": 13'
+          curl -sf -X POST "$BASE/api/bom" \
+            -H "Content-Type: application/json" \
+            -d '{"order":[{"item_id":"butter_croissant_8pack","quantity":1}]}' | grep -q '"kcal_per_dollar"'
+          kill $API_PID
 
   docker-fleet-image:
     runs-on: ubuntu-latest
