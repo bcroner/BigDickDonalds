@@ -6,23 +6,34 @@ Open-source, computational reverse-engineering of fast-food classics—engineere
 
 ```mermaid
 flowchart LR
-    A[Recipe & Maillard Spec JSON] --> B[C++20 Culinary Engine]
-    B --> C[Thermal & Chemical Targets]
-    C --> D[GrabABot Kinematics Bridge]
-    D --> E[Griddle / Fryer / Dispenser Actuators]
+    A[C++20 Culinary & Thermal Engine] --> B{GrabABot Transport Router}
+    B -->|UDP 5570| C[GrabABot Kernel Loop]
+    B -->|ROS2| D[/grababot/culinary/trajectory]
+    B -->|gRPC| E[TrajectoryService RPC]
+    B -->|WebSockets| F[JSON-RPC Stream]
+    B -->|Serial/CAN| G[STM32 / ESP32-RISC-V Actuators]
 ```
 
-## Core Modules
-* **`include/bdd/` & `src/engine/`**: C++20 deterministic thermal curves, emulsion ratios, brine salinity, and Maillard reaction kinetic solvers.
-* **`recipes/`**: Machine-readable formulations (Smash Patties, Tallows & Fries, Secret Sauce Emulsions, Breakfast Stacks).
-* **`robots/graba_bot/`**: Python/JSON-RPC trajectory and end-effector command bridge for `bcroner/GrabABot`.
+## Full Menu Catalog (`v0.2.0`)
+
+| Category | Item ID | Home Cost | Key Automation Telemetry |
+| :--- | :--- | :---: | :--- |
+| **Burgers & Fries** | `double_quarter_smash` | $2.45 | 232°C griddle, 140 N smash force |
+| **Burgers & Fries** | `tallow_shoestring_fries` | $0.68 | 77°C dextrose brine, -18°C dry, 191°C tallow finish |
+| **Burgers & Fries** | `secret_emulsion_sauce` | $0.32 | 8,500 RPM shear emulsification |
+| **Breakfast Griddle** | `sausage_egg_mcmuffin` | $1.15 | 148°C steam-ring egg, 190°C sage sausage sear |
+| **Breakfast Griddle** | `maple_mcgriddle_stack` | $1.38 | 178°C griddle + Grade-A maple crystal injection |
+| **Chicken & Emulsions** | `tempura_chicken_nuggets` | $1.42 | 1.5°C collagen emulsion, 80 N die stamp, 185°C fry |
+| **Chicken & Emulsions** | `buttermilk_crispy_mcchicken` | $1.65 | 175°C sealed pressure-fry thigh fillet |
+| **Frozen Thermodynamics** | `overrun_vanilla_mcflurry` | $0.92 | -6.5°C 45%-overrun churn, 420 RPM planetary fold |
+| **McCafe Calibration** | `mccafe_caramel_macchiato` | $0.78 | 260 µm grind, 147 N tamp, 93.2°C @ 9.0 bar extraction |
 
 ## Build & Run (macOS)
 
 ```bash
-cmake -B build -DCMAKE_CXX_STANDARD=20
-cmake --build build -j
+cmake -B build -DCMAKE_CXX_STANDARD=20 && cmake --build build -j
 ./build/bdd_cli --menu
+python3 robots/graba_bot/bridge.py mccafe_caramel_macchiato --protocol serial_can
 ```
 
 ## License

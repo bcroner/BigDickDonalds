@@ -6,6 +6,22 @@
 
 namespace bdd {
 
+enum class Category {
+    BurgersAndFries,
+    BreakfastGriddle,
+    ChickenAndEmulsions,
+    FrozenThermodynamics,
+    McCafeCalibration
+};
+
+enum class TransportProtocol {
+    ROS2,
+    GRPC,
+    WebSockets,
+    UDP_KernelBridge,
+    SerialCAN
+};
+
 struct Ingredient {
     std::string name;
     double grams;
@@ -13,15 +29,17 @@ struct Ingredient {
 };
 
 struct ActuatorStep {
-    std::string tool;        // e.g., "spatula_press", "fry_basket", "sauce_gun"
-    std::string action;      // e.g., "sear", "flip", "submerge", "dispense"
+    std::string tool;
+    std::string action;
     double duration_sec;
     double target_temp_c;
     double force_newtons;
+    double rpm_or_bar{0.0}; // Auger RPM, spindle RPM, or espresso pump bar
 };
 
 struct MenuItem {
     std::string id;
+    Category category;
     std::string name;
     double estimated_cost_usd;
     std::vector<Ingredient> ingredients;
@@ -32,7 +50,14 @@ class CulinaryEngine {
 public:
     CulinaryEngine();
     [[nodiscard]] const std::vector<MenuItem>& catalog() const noexcept;
-    [[nodiscard]] std::string export_grababot_plan(const std::string& item_id) const;
+    [[nodiscard]] std::vector<MenuItem> by_category(Category cat) const;
+    [[nodiscard]] std::string export_grababot_plan(
+        const std::string& item_id,
+        TransportProtocol proto = TransportProtocol::UDP_KernelBridge) const;
+
+    static std::string category_name(Category cat);
+    static std::string protocol_name(TransportProtocol proto);
+    static TransportProtocol parse_protocol(const std::string& name);
 
 private:
     std::vector<MenuItem> catalog_;

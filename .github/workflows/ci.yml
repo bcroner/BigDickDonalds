@@ -17,5 +17,10 @@ jobs:
         run: cmake --build build -j
       - name: Run C++ Tests
         run: ctest --test-dir build --output-on-failure
-      - name: Verify GrabABot Bridge
-        run: python3 robots/graba_bot/bridge.py double_quarter_smash
+      - name: Verify All GrabABot Transports
+        run: |
+          python3 robots/graba_bot/bridge.py sausage_egg_mcmuffin --protocol ros2
+          python3 robots/graba_bot/bridge.py tempura_chicken_nuggets --protocol grpc
+          python3 robots/graba_bot/bridge.py overrun_vanilla_mcflurry --protocol websockets
+          python3 robots/graba_bot/bridge.py mccafe_caramel_macchiato --protocol serial_can
+          python3 robots/graba_bot/bridge.py maple_mcgriddle_stack --protocol udp
