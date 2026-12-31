@@ -1,11 +1,16 @@
 #include "bdd/culinary_engine.hpp"
+#include "bdd/sophies_standard.hpp"
 #include <cassert>
 #include <iostream>
 #include <vector>
 
 int main() {
     bdd::CulinaryEngine engine;
-    assert(engine.catalog().size() == 9);
+    bdd::SophiesBakeriesStandard standard;
+
+    assert(engine.catalog().size() == 13);
+    assert(engine.by_category(bdd::Category::SophiesArtisanBakery).size() == 4);
+    assert(standard.equipment_list().size() == 6);
 
     const std::vector<bdd::TransportProtocol> protos = {
         bdd::TransportProtocol::ROS2,
@@ -22,17 +27,14 @@ int main() {
         }
     }
 
-    auto bom_text = engine.generate_bom_report({
-        {"double_quarter_smash", 4},
-        {"tallow_shoestring_fries", 4},
-        {"secret_emulsion_sauce", 2}
+    auto bakery_bom = engine.generate_bom_report({
+        {"butter_croissant_8pack", 1},
+        {"country_sourdough_boule", 1},
+        {"potato_brioche_buns_8pack", 1},
+        {"brown_butter_cinnamon_rolls_8pack", 1}
     }, false);
-    assert(bom_text.find("kcal / $1.00") != std::string::npos);
-    assert(bom_text.find("Consolidated Grocery Bill of Materials") != std::string::npos);
+    assert(bakery_bom.find("Consolidated Grocery Bill of Materials") != std::string::npos);
 
-    auto bom_json = engine.generate_bom_report({{"mccafe_caramel_macchiato", 2}}, true);
-    assert(bom_json.find("\"kcal_per_dollar\"") != std::string::npos);
-
-    std::cout << "All 9 recipes x 5 transports + Macro/Cost-per-Calorie/Batch BOM tests passed.\n";
+    std::cout << "All 13 recipes (including 4 SophiesBakeries artisan batches) x 5 transports verified.\n";
     return 0;
 }

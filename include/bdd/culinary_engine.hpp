@@ -11,7 +11,8 @@ enum class Category {
     BreakfastGriddle,
     ChickenAndEmulsions,
     FrozenThermodynamics,
-    McCafeCalibration
+    McCafeCalibration,
+    SophiesArtisanBakery
 };
 
 enum class TransportProtocol {

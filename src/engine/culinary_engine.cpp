@@ -166,6 +166,73 @@ CulinaryEngine::CulinaryEngine() {
                 {"steam_wand", "stretch_and_texture_milk", 22.0, 63.0, 0.0, 1.4},
                 {"gripper_arm", "layer_espresso_and_caramel", 8.0, 65.0, 2.0, 0.0}
             }
+        },
+        {
+            "butter_croissant_8pack",
+            Category::SophiesArtisanBakery,
+            "Sophie's 27-Layer 84%-Butterfat Laminated Croissants (8-Pack)",
+            3.65,
+            {
+                {"T55 French Pastry & Bread Flour Blend", 420.0, 18.0, 2.40, {364.0, 11.2, 74.0, 1.2, 2.0}},
+                {"84%-Butterfat Cultured Beurre Dry Tourage Slab", 240.0, 11.0, 11.50, {745.0, 0.8, 0.1, 84.0, 11.0}},
+                {"Whole Milk, Osmotolerant Yeast, Sugar & Sea Salt", 265.0, 12.0, 2.10, {85.0, 3.4, 11.5, 2.8, 490.0}}
+            },
+            {
+                {"blast_chiller", "temper_butter_and_detrempe", 180.0, 11.0, 0.0, 0.0},
+                {"dough_sheeter_roller", "three_letter_folds_27_layers", 48.0, 12.5, 95.0, 60.0},
+                {"gripper_arm", "cut_and_roll_8_crescents", 35.0, 14.0, 4.0, 0.0},
+                {"steam_deck_oven", "proof_and_convection_bake", 1080.0, 196.0, 0.0, 0.0}
+            }
+        },
+        {
+            "country_sourdough_boule",
+            Category::SophiesArtisanBakery,
+            "Sophie's 78%-Hydration Tartine-Style Sourdough Boule (8 Servings)",
+            1.85,
+            {
+                {"Organic Stone-Milled High-Protein Bread & Whole Wheat Flour", 500.0, 22.0, 2.60, {361.0, 12.8, 72.5, 1.5, 3.0}},
+                {"Active Wild Levain Starter (20% inoculation)", 100.0, 25.0, 1.50, {180.0, 6.2, 36.0, 0.7, 2.0}},
+                {"Filtered Water & Fine Sea Salt", 385.0, 26.0, 0.40, {0.0, 0.0, 0.0, 0.0, 1140.0}}
+            },
+            {
+                {"bowl_chopper", "autolyse_and_rubaud_mix", 90.0, 25.5, 22.0, 140.0},
+                {"gripper_arm", "coil_folds_and_shape_boule", 25.0, 25.0, 6.0, 0.0},
+                {"blast_chiller", "cold_retard_fermentation", 600.0, 3.5, 0.0, 0.0},
+                {"steam_deck_oven", "steam_inject_hearth_bake", 2280.0, 238.0, 0.0, 1.2}
+            }
+        },
+        {
+            "potato_brioche_buns_8pack",
+            Category::SophiesArtisanBakery,
+            "Sophie's Tangzhong Potato-Brioche Burger Buns (8-Pack)",
+            2.20,
+            {
+                {"High-Protein Bread Flour & Yukon Gold Potato Mash", 440.0, 22.0, 2.30, {310.0, 10.4, 62.0, 1.1, 8.0}},
+                {"Pasture-Raised Egg Yolks & Cultured Unsalted Butter", 145.0, 18.0, 8.40, {560.0, 7.8, 1.2, 58.0, 42.0}},
+                {"Whole Milk, Honey, Instant Yeast & Sea Salt", 195.0, 26.0, 2.20, {112.0, 3.1, 18.5, 2.6, 540.0}}
+            },
+            {
+                {"bowl_chopper", "develop_windowpane_gluten", 120.0, 24.5, 28.0, 180.0},
+                {"die_former", "divide_and_round_8_buns", 14.0, 24.0, 18.0, 0.0},
+                {"steam_deck_oven", "steam_proof_and_golden_bake", 960.0, 192.0, 0.0, 0.0}
+            }
+        },
+        {
+            "brown_butter_cinnamon_rolls_8pack",
+            Category::SophiesArtisanBakery,
+            "Sophie's Brown-Butter Brioche Cinnamon Rolls & Cream Cheese Glaze (8-Pack)",
+            3.40,
+            {
+                {"Enriched Brioche Dough (Flour, Milk, Eggs, Butter)", 520.0, 22.0, 3.90, {345.0, 8.6, 48.0, 13.2, 360.0}},
+                {"Noisette Brown Butter, Dark Muscovado & Ceylon Cinnamon", 165.0, 24.0, 8.80, {540.0, 0.9, 44.0, 41.0, 28.0}},
+                {"Whipped Cream Cheese, Vanilla Bean & Powdered Sugar Glaze", 150.0, 18.0, 6.20, {385.0, 3.2, 56.0, 16.5, 195.0}}
+            },
+            {
+                {"dough_sheeter_roller", "roll_rectangular_sheet", 20.0, 21.0, 45.0, 50.0},
+                {"sauce_gun", "spread_brown_butter_cinnamon", 12.0, 26.0, 14.0, 0.0},
+                {"gripper_arm", "spiral_roll_and_portion_8", 28.0, 22.0, 5.0, 0.0},
+                {"steam_deck_oven", "bake_caramelized_spirals", 1320.0, 182.0, 0.0, 0.0}
+            }
         }
     };
 }
@@ -189,6 +256,7 @@ std::string CulinaryEngine::category_name(Category cat) {
         case Category::ChickenAndEmulsions:  return "chicken_and_emulsions";
         case Category::FrozenThermodynamics: return "frozen_thermodynamics";
         case Category::McCafeCalibration:    return "mccafe_calibration";
+        case Category::SophiesArtisanBakery: return "sophies_artisan_bakery";
     }
     return "unknown";
 }
@@ -325,7 +393,7 @@ std::string CulinaryEngine::generate_bom_report(
         return oss.str();
     }
 
-    oss << "=== BigDickDonalds Nutritional Macro & Batch Grocery BOM ===\n";
+    oss << "=== BigDickDonalds & SophiesBakeries Macro & Batch Grocery BOM ===\n";
     oss << "Order Line Items:\n";
     for (const auto& line : order) {
         oss << "  * " << line.quantity << "x " << line.item_id << "\n";
@@ -343,7 +411,7 @@ std::string CulinaryEngine::generate_bom_report(
 
     oss << "[Consolidated Grocery Bill of Materials (BOM)]\n";
     for (const auto& [name, agg] : grocery_list) {
-        oss << "  - " << std::left << std::setw(54) << name
+        oss << "  - " << std::left << std::setw(58) << name
             << std::right << std::setw(8) << agg.total_grams << " g ("
             << std::setw(6) << (agg.total_grams / 28.3495) << " oz) | $"
             << agg.total_cost_usd << "\n";
