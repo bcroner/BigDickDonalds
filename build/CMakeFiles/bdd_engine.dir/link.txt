@@ -1,2 +1,0 @@
-/usr/bin/ar qc libbdd_engine.a CMakeFiles/bdd_engine.dir/src/engine/culinary_engine.cpp.o CMakeFiles/bdd_engine.dir/src/engine/sophies_standard.cpp.o CMakeFiles/bdd_engine.dir/src/engine/power_scheduler.cpp.o CMakeFiles/bdd_engine.dir/src/engine/bdb_exporter.cpp.o
-/usr/bin/ranlib libbdd_engine.a

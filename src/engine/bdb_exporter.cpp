@@ -9,6 +9,7 @@
 namespace bdd {
 
 namespace {
+constexpr char kBdbMagic[8] = {'B', 'D', 'B', 0x01, 'B', 'D', 'D', '\0'};
 
 uint32_t compute_crc32(const uint8_t* data, size_t len) {
     uint32_t crc = 0xFFFFFFFFu;
@@ -115,7 +116,7 @@ void BdbExporter::export_batch_archive(
             std::chrono::system_clock::now().time_since_epoch()).count());
 
     BdbFileHeader fhdr{};
-    std::memcpy(fhdr.magic, "BDB\x01BDD\0", 8);
+    std::memcpy(fhdr.magic, kBdbMagic, 8);
     fhdr.version = 1;
     fhdr.record_count = static_cast<uint32_t>(records.size());
     fhdr.created_epoch_sec = now_sec;
@@ -136,7 +137,7 @@ std::string BdbExporter::inspect_archive(const std::string& bdb_path) {
 
     BdbFileHeader fhdr{};
     in.read(reinterpret_cast<char*>(&fhdr), sizeof(BdbFileHeader));
-    if (!in || std::memcmp(fhdr.magic, "BDB\x01BDD\0", 8) != 0) {
+    if (!in || std::memcmp(fhdr.magic, kBdbMagic, 8) != 0) {
         throw std::runtime_error("Invalid .bdb magic header in: " + bdb_path);
     }
 
