@@ -51,3 +51,11 @@ Generate consolidated grocery shopping lists, total macros, sodium, and energy-e
 ## Interactive 3D Order Console (`v0.5.0`)
 
 `bdd_kitchen_sim` embeds `bdd_engine` directly inside the Dear ImGui HUD with one-click buttons for all 9 menu items, multi-item combo batches, adjustable time-scale playback (`1x`–`60x`), and an emergency queue clear—while simultaneously listening for external UDP packets on port `5570`.
+
+## Docker & Fleet Deployment (`v1.2.0`)
+
+Run the containerized C++20 `.bdb` telemetry exporter and `GrabABot` fleet replay bridge via Docker Compose:
+
+```bash
+docker compose up --build
+```

@@ -1,0 +1,6 @@
+build/
+sim/
+.git/
+.github/
+*.bdb
+.DS_Store

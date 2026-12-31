@@ -1,0 +1,41 @@
+services:
+  bdd-telemetry-exporter:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ghcr.io/bcroner/bigdickdonalds:1.2.0
+    container_name: bdd-telemetry-exporter
+    volumes:
+      - bdd_archive_data:/data/bdb
+    command:
+      - "--export-bdb"
+      - "/data/bdb/family_feast_8pack.bdb"
+      - "double_quarter_smash:4"
+      - "tallow_shoestring_fries:4"
+      - "butter_croissant_8pack:1"
+      - "mccafe_caramel_macchiato:4"
+      - "--max-watts"
+      - "7200"
+
+  grababot-fleet-bridge:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ghcr.io/bcroner/bigdickdonalds:1.2.0
+    container_name: grababot-fleet-bridge
+    depends_on:
+      bdd-telemetry-exporter:
+        condition: service_completed_successfully
+    volumes:
+      - bdd_archive_data:/data/bdb:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    entrypoint: ["python3", "/app/robots/graba_bot/bridge.py"]
+    command:
+      - "--replay-bdb"
+      - "/data/bdb/family_feast_8pack.bdb"
+      - "--protocol"
+      - "serial_can"
+
+volumes:
+  bdd_archive_data:

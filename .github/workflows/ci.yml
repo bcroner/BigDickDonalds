@@ -22,3 +22,16 @@ jobs:
           ./build/bdd_cli --export-bdb /tmp/ci_batch.bdb double_quarter_smash:2 butter_croissant_8pack:1 mccafe_caramel_macchiato:2
           python3 robots/graba_bot/bridge.py --replay-bdb /tmp/ci_batch.bdb --protocol serial_can
           python3 robots/graba_bot/bridge.py --replay-bdb /tmp/ci_batch.bdb --protocol udp
+
+  docker-fleet-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker Image
+        run: docker build -t bcroner/bigdickdonalds:ci .
+      - name: Smoke Test Container BDB Export & Replay
+        run: |
+          docker run --rm -v /tmp/bdd_ci:/data/bdb bcroner/bigdickdonalds:ci \
+            --export-bdb /data/bdb/ci_fleet.bdb double_quarter_smash:4 butter_croissant_8pack:1
+          docker run --rm -v /tmp/bdd_ci:/data/bdb --entrypoint python3 bcroner/bigdickdonalds:ci \
+            /app/robots/graba_bot/bridge.py --replay-bdb /data/bdb/ci_fleet.bdb --protocol serial_can
