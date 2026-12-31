@@ -1,0 +1,21 @@
+name: BigDickDonalds CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure CMake
+        run: cmake -B build -DCMAKE_CXX_STANDARD=20
+      - name: Build
+        run: cmake --build build -j
+      - name: Run C++ Tests
+        run: ctest --test-dir build --output-on-failure
+      - name: Verify GrabABot Bridge
+        run: python3 robots/graba_bot/bridge.py double_quarter_smash

@@ -1,0 +1,6 @@
+/Users/briancroner/Documents/GitHub/BigDickDonalds/build/CMakeFiles/bdd_engine.dir
+/Users/briancroner/Documents/GitHub/BigDickDonalds/build/CMakeFiles/bdd_cli.dir
+/Users/briancroner/Documents/GitHub/BigDickDonalds/build/CMakeFiles/bdd_tests.dir
+/Users/briancroner/Documents/GitHub/BigDickDonalds/build/CMakeFiles/test.dir
+/Users/briancroner/Documents/GitHub/BigDickDonalds/build/CMakeFiles/edit_cache.dir
+/Users/briancroner/Documents/GitHub/BigDickDonalds/build/CMakeFiles/rebuild_cache.dir
