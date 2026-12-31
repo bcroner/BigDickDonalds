@@ -189,7 +189,7 @@
 | :--- | :--- | :--- | ---: | ---: | ---: |
 | `dq_flip_cup` | Upside-Down Cookie Blended Soft Serve | Oreo Cookie Blizzard | 1 | $1.50 | 823 |
 | `dq_pb_flip` | Peanut Butter Cup Blended Soft Serve | Reese's Peanut Butter Cup Blizzard | 1 | $1.91 | 905 |
-| `dq_toffee_flip` | Chocolate Toffee Blended Soft Serve | Heath Bar Blizzard | 1 | $1.83 | 852 |
+| `dq_toffee_flip` | Chocolate Toffee Blended Soft Serve | Heath Bar Blizzard | 1 | $1.83 | 853 |
 | `dq_dipped_cone` | Chocolate Shell Dipped Cone | Dipped Cone | 1 | $0.77 | 436 |
 | `dq_peanut_parfait` | Peanut Fudge Parfait | Peanut Buster Parfait | 1 | $1.53 | 894 |
 | `dq_banana_split` | Three-Topping Banana Split | Banana Split | 1 | $1.57 | 768 |
@@ -263,7 +263,7 @@
 | `rr_royal` | Royal Fried Egg Burger | Royal Red Robin Burger | 1 | $3.41 | 1044 |
 | `rr_banzai` | Teriyaki Pineapple Burger | Banzai Burger | 1 | $3.18 | 959 |
 | `rr_veggie` | Black Bean Veggie Burger | Veggie Burger | 1 | $2.42 | 635 |
-| `rr_steak_fries` | Garlic-Pepper Steak Fries | Bottomless Steak Fries | 1 | $0.55 | 356 |
+| `rr_steak_fries` | Garlic-Pepper Steak Fries | Bottomless Steak Fries | 1 | $0.56 | 356 |
 | `rr_campfire` | Smoky Campfire Mayo | Campfire Mayo | 8 | $1.11 | 116 |
 
 ## Cook Out

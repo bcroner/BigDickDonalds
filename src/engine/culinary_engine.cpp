@@ -3,6 +3,7 @@
 #include "bdd/json_util.hpp"
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <iomanip>
 #include <map>
 #include <sstream>
@@ -459,7 +460,7 @@ std::string CulinaryEngine::export_menu_markdown() const {
             oss << "| `" << item.id << "` | " << item.name << " | "
                 << (item.copycat_of.empty() ? "House recipe" : item.copycat_of) << " | " << item.servings
                 << " | $" << std::setprecision(2) << item.estimated_cost_usd
-                << " | " << std::setprecision(0) << nutrition(item).kcal / item.servings << " |\n";
+                << " | " << std::setprecision(0) << std::floor(nutrition(item).kcal / item.servings + 0.5 + 1e-6) << " |\n";
         }
     }
     return oss.str();

@@ -160,7 +160,9 @@ void append_chain_menus(std::vector<ChainInfo>& chains, std::vector<MenuItem>& c
                     allergen_codes.insert(it->second.allergens.begin(), it->second.allergens.end());
                     item.ingredients.push_back(ing);
                 }
-                item.estimated_cost_usd = std::round(cost * 100.0) / 100.0;
+                // The nudge makes exact half-cents round up on every platform (ARM fuses
+                // multiply-adds, which otherwise tips them the other way).
+                item.estimated_cost_usd = std::floor(cost * 100.0 + 0.5 + 1e-6) / 100.0;
                 for (char code : allergen_codes) item.allergens.push_back(allergen_name(code));
 
                 size_t after_last_cook = 0;
