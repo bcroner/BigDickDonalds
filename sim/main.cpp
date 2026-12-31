@@ -1,3 +1,4 @@
+#include "bdd/bdb_exporter.hpp"
 #include "bdd/culinary_engine.hpp"
 #include "bdd/power_scheduler.hpp"
 #include "bdd/sophies_standard.hpp"
@@ -18,6 +19,7 @@
 #include <cstring>
 #include <deque>
 #include <iostream>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -40,7 +42,7 @@ struct ToolPowerReading {
 
 static ToolPowerReading estimate_tool_power(const std::string& tool, const std::string& action) {
     if (action == "standby" || action == "completed_ready" || action == "e_stop_cleared") {
-        return {"idle", "NONE", 45.0f}; // Controller standby draw
+        return {"idle", "NONE", 45.0f};
     }
     if (tool.find("griddle") != std::string::npos || tool.find("toaster") != std::string::npos ||
         tool.find("egg_ring") != std::string::npos || tool.find("steam_deck") != std::string::npos) {
@@ -90,7 +92,6 @@ struct KitchenTelemetry {
     float step_elapsed{0.0f};
     uint64_t packets_received{0};
 
-    // Live electrical load-shedding telemetry
     bdd::PanelConfig panel{};
     float bus_a_240v_watts{0.0f};
     float bus_b_120v_watts{45.0f};
@@ -98,6 +99,10 @@ struct KitchenTelemetry {
     uint32_t load_shed_deferrals{0};
     std::string active_subsystem{"idle"};
     std::string active_bus{"NONE"};
+
+    std::map<std::string, int> session_order_counts;
+    char bdb_export_path[256]{"/tmp/bdd_sim_batch.bdb"};
+    std::string bdb_export_status{"No .bdb exported yet in this session."};
 
     std::deque<std::string> event_log;
     std::deque<QueuedStep> execution_queue;
@@ -127,6 +132,7 @@ static void refresh_power_telemetry(KitchenTelemetry& state) {
 }
 
 static void enqueue_recipe(KitchenTelemetry& state, const bdd::MenuItem& item) {
+    state.session_order_counts[item.id] += 1;
     for (size_t i = 0; i < item.steps.size(); ++i) {
         state.execution_queue.push_back(QueuedStep{
             static_cast<uint16_t>(i + 1),
@@ -189,6 +195,9 @@ public:
             state.tool = extract_json_str(meta, "tool");
             state.action = extract_json_str(meta, "action");
             state.packets_received++;
+            if (hdr.seq == 1 && state.recipe != "unknown") {
+                state.session_order_counts[state.recipe] += 1;
+            }
             refresh_power_telemetry(state);
 
             push_log(state, "[UDP #" + std::to_string(state.seq) + "] " + state.recipe +
@@ -360,7 +369,7 @@ int main() {
     if (!glfwInit()) return 1;
 
     GLFWwindow* window = glfwCreateWindow(
-        1420, 880, "BigDickDonalds & SophiesBakeries <-> GrabABot 3D Digital Twin (v1.1.0)", nullptr, nullptr);
+        1440, 900, "BigDickDonalds & SophiesBakeries <-> GrabABot 3D Digital Twin (v1.3.0)", nullptr, nullptr);
     if (!window) {
         glfwTerminate();
         return 1;
@@ -375,6 +384,7 @@ int main() {
     ImGui_ImplOpenGL3_Init("#version 120");
 
     bdd::CulinaryEngine engine;
+    bdd::SophiesBakeriesStandard standard;
     UdpKitchenReceiver udp(5570);
     KitchenTelemetry state;
 
@@ -393,7 +403,7 @@ int main() {
         udp.poll(state);
         update_execution_queue(state, dt, sim_speed);
 
-        int fb_w = 1420, fb_h = 880;
+        int fb_w = 1440, fb_h = 900;
         glfwGetFramebufferSize(window, &fb_w, &fb_h);
         glViewport(0, 0, fb_w, fb_h);
         glEnable(GL_DEPTH_TEST);
@@ -418,7 +428,6 @@ int main() {
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
 
-        // Top-Left: Live Culinary & Actuator Telemetry
         ImGui::SetNextWindowPos(ImVec2(16, 16), ImGuiCond_FirstUseEver);
         ImGui::SetNextWindowSize(ImVec2(430, 440), ImGuiCond_FirstUseEver);
         ImGui::Begin("GrabABot Live Culinary Telemetry (UDP :5570)");
@@ -451,9 +460,8 @@ int main() {
         }
         ImGui::End();
 
-        // Bottom-Left: Live Electrical Load-Shedding & Breaker Panel HUD
         ImGui::SetNextWindowPos(ImVec2(16, 470), ImGuiCond_FirstUseEver);
-        ImGui::SetNextWindowSize(ImVec2(430, 320), ImGuiCond_FirstUseEver);
+        ImGui::SetNextWindowSize(ImVec2(430, 340), ImGuiCond_FirstUseEver);
         ImGui::Begin("Residential Panel & Load-Shedding Gauges");
         ImGui::Text("Active Subsystem: %s (%s)", state.active_subsystem.c_str(), state.active_bus.c_str());
         ImGui::Text("Load-Shed Deferrals: %u | Breaker Status: SAFE", state.load_shed_deferrals);
@@ -472,9 +480,8 @@ int main() {
         }
         ImGui::End();
 
-        // Right Window: Interactive 13-Item Order & Bakery Console
-        ImGui::SetNextWindowPos(ImVec2(950, 16), ImGuiCond_FirstUseEver);
-        ImGui::SetNextWindowSize(ImVec2(450, 774), ImGuiCond_FirstUseEver);
+        ImGui::SetNextWindowPos(ImVec2(960, 16), ImGuiCond_FirstUseEver);
+        ImGui::SetNextWindowSize(ImVec2(460, 840), ImGuiCond_FirstUseEver);
         ImGui::Begin("BigDickDonalds & SophiesBakeries Order Console");
         ImGui::Text("Click any of the 13 recipes to dispatch to GrabABot:");
         ImGui::Separator();
@@ -483,14 +490,14 @@ int main() {
             std::string prefix = (item.category == bdd::Category::SophiesArtisanBakery) ? "[Bakery] " : "[BDD] ";
             std::string label = prefix + item.name + " ($" +
                                 std::to_string(item.estimated_cost_usd).substr(0, 4) + ")##" + item.id;
-            if (ImGui::Button(label.c_str(), ImVec2(-1.0f, 26.0f))) {
+            if (ImGui::Button(label.c_str(), ImVec2(-1.0f, 24.0f))) {
                 enqueue_recipe(state, item);
             }
         }
 
         ImGui::Separator();
         ImGui::Text("8-Person Family & Bakery Batches:");
-        if (ImGui::Button("Batch: Smash Stack + Tallow Fries + Special Sauce", ImVec2(-1.0f, 28.0f))) {
+        if (ImGui::Button("Batch: Smash Stack + Tallow Fries + Special Sauce", ImVec2(-1.0f, 26.0f))) {
             for (const auto& item : engine.catalog()) {
                 if (item.id == "double_quarter_smash" ||
                     item.id == "tallow_shoestring_fries" ||
@@ -499,7 +506,7 @@ int main() {
                 }
             }
         }
-        if (ImGui::Button("Batch: Sophie's 8-Pack Croissants + Caramel Macchiato", ImVec2(-1.0f, 28.0f))) {
+        if (ImGui::Button("Batch: Sophie's 8-Pack Croissants + Caramel Macchiato", ImVec2(-1.0f, 26.0f))) {
             for (const auto& item : engine.catalog()) {
                 if (item.id == "butter_croissant_8pack" ||
                     item.id == "mccafe_caramel_macchiato") {
@@ -507,7 +514,7 @@ int main() {
                 }
             }
         }
-        if (ImGui::Button("Emergency Stop / Clear Queue", ImVec2(-1.0f, 28.0f))) {
+        if (ImGui::Button("Emergency Stop / Clear Queue", ImVec2(-1.0f, 26.0f))) {
             state.execution_queue.clear();
             state.step_active = false;
             state.action = "e_stop_cleared";
@@ -516,6 +523,40 @@ int main() {
             refresh_power_telemetry(state);
             push_log(state, "[ESTOP] Queue cleared.");
         }
+
+        ImGui::Separator();
+        ImGui::Text("BriansDB (.bdb) Session Telemetry Persistence:");
+        ImGui::Text("Session Items Recorded: %zu unique recipes", state.session_order_counts.size());
+        ImGui::InputText("Archive Path", state.bdb_export_path, sizeof(state.bdb_export_path));
+
+        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.16f, 0.52f, 0.85f, 1.0f));
+        if (ImGui::Button("Export .bdb Archive (CRC32 Verified)", ImVec2(-1.0f, 32.0f))) {
+            try {
+                std::vector<bdd::BomOrderItem> batch_order;
+                if (state.session_order_counts.empty()) {
+                    batch_order.push_back({"double_quarter_smash", 1});
+                } else {
+                    for (const auto& [id, qty] : state.session_order_counts) {
+                        batch_order.push_back({id, qty});
+                    }
+                }
+                bdd::PowerScheduler scheduler(state.panel);
+                bdd::BdbExporter::export_batch_archive(
+                    state.bdb_export_path, engine, standard, scheduler, batch_order);
+                state.bdb_export_status = bdd::BdbExporter::inspect_archive(state.bdb_export_path);
+                push_log(state, std::string("[BDB] Exported ") + state.bdb_export_path);
+            } catch (const std::exception& ex) {
+                state.bdb_export_status = std::string("Export Error: ") + ex.what();
+                push_log(state, state.bdb_export_status);
+            }
+        }
+        ImGui::PopStyleColor();
+
+        if (ImGui::Button("Reset Session Batch Counter", ImVec2(-1.0f, 24.0f))) {
+            state.session_order_counts.clear();
+            state.bdb_export_status = "Session batch counter cleared.";
+        }
+        ImGui::TextWrapped("%s", state.bdb_export_status.c_str());
         ImGui::End();
 
         ImGui::Render();

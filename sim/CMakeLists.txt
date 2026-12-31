@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(BigDickDonaldsKitchenSim VERSION 1.1.0 LANGUAGES CXX)
+project(BigDickDonaldsKitchenSim VERSION 1.3.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -24,6 +24,7 @@ add_library(bdd_engine_sim STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/../src/engine/culinary_engine.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../src/engine/sophies_standard.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../src/engine/power_scheduler.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../src/engine/bdb_exporter.cpp
 )
 target_include_directories(bdd_engine_sim PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../include)
 

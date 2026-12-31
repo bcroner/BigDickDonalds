@@ -163,6 +163,30 @@ test_prep/all: cmake_check_build_system
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 test_prep/all
 .PHONY : test_prep/all
 
+Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/bdb_exporter.o: Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/bdb_exporter.cpp.o
+.PHONY : Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/bdb_exporter.o
+
+# target to build an object file
+Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/bdb_exporter.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/bdd_engine_sim.dir/build.make CMakeFiles/bdd_engine_sim.dir/Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/bdb_exporter.cpp.o
+.PHONY : Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/bdb_exporter.cpp.o
+
+Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/bdb_exporter.i: Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/bdb_exporter.cpp.i
+.PHONY : Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/bdb_exporter.i
+
+# target to preprocess a source file
+Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/bdb_exporter.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/bdd_engine_sim.dir/build.make CMakeFiles/bdd_engine_sim.dir/Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/bdb_exporter.cpp.i
+.PHONY : Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/bdb_exporter.cpp.i
+
+Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/bdb_exporter.s: Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/bdb_exporter.cpp.s
+.PHONY : Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/bdb_exporter.s
+
+# target to generate assembly for a file
+Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/bdb_exporter.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/bdd_engine_sim.dir/build.make CMakeFiles/bdd_engine_sim.dir/Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/bdb_exporter.cpp.s
+.PHONY : Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/bdb_exporter.cpp.s
+
 Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/culinary_engine.o: Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/culinary_engine.cpp.o
 .PHONY : Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/culinary_engine.o
 
@@ -414,6 +438,9 @@ help:
 	@echo "... bdd_engine_sim"
 	@echo "... bdd_kitchen_sim"
 	@echo "... imgui_glfw_gl"
+	@echo "... Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/bdb_exporter.o"
+	@echo "... Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/bdb_exporter.i"
+	@echo "... Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/bdb_exporter.s"
 	@echo "... Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/culinary_engine.o"
 	@echo "... Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/culinary_engine.i"
 	@echo "... Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/culinary_engine.s"
