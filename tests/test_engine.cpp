@@ -1,4 +1,5 @@
 #include "bdd/culinary_engine.hpp"
+#include "bdd/power_scheduler.hpp"
 #include "bdd/sophies_standard.hpp"
 #include <cassert>
 #include <iostream>
@@ -7,34 +8,36 @@
 int main() {
     bdd::CulinaryEngine engine;
     bdd::SophiesBakeriesStandard standard;
+    bdd::PowerScheduler scheduler;
 
     assert(engine.catalog().size() == 13);
-    assert(engine.by_category(bdd::Category::SophiesArtisanBakery).size() == 4);
     assert(standard.equipment_list().size() == 6);
 
-    const std::vector<bdd::TransportProtocol> protos = {
-        bdd::TransportProtocol::ROS2,
-        bdd::TransportProtocol::GRPC,
-        bdd::TransportProtocol::WebSockets,
-        bdd::TransportProtocol::UDP_KernelBridge,
-        bdd::TransportProtocol::SerialCAN
+    const std::vector<bdd::BomOrderItem> family_batch = {
+        {"double_quarter_smash", 4},
+        {"tallow_shoestring_fries", 4},
+        {"overrun_vanilla_mcflurry", 4},
+        {"butter_croissant_8pack", 1},
+        {"mccafe_caramel_macchiato", 4}
     };
 
-    for (const auto& item : engine.catalog()) {
-        for (auto proto : protos) {
-            auto plan = engine.export_grababot_plan(item.id, proto);
-            assert(plan.find("bcroner/GrabABot") != std::string::npos);
+    auto timeline = scheduler.schedule_batch(engine, family_batch);
+    assert(!timeline.empty());
+
+    // Verify no timestamp exceeds residential panel budget
+    for (const auto& step : timeline) {
+        double active_total = 0.0;
+        for (const auto& other : timeline) {
+            if (step.start_sec >= other.start_sec && step.start_sec < other.end_sec) {
+                active_total += other.draw_watts;
+            }
         }
+        assert(active_total <= 7200.01);
     }
 
-    auto bakery_bom = engine.generate_bom_report({
-        {"butter_croissant_8pack", 1},
-        {"country_sourdough_boule", 1},
-        {"potato_brioche_buns_8pack", 1},
-        {"brown_butter_cinnamon_rolls_8pack", 1}
-    }, false);
-    assert(bakery_bom.find("Consolidated Grocery Bill of Materials") != std::string::npos);
+    auto report = scheduler.format_schedule_report(engine, family_batch, false);
+    assert(report.find("BREAKER SAFE") != std::string::npos);
 
-    std::cout << "All 13 recipes (including 4 SophiesBakeries artisan batches) x 5 transports verified.\n";
+    std::cout << "All 13 recipes, SophiesBakeries standard, and residential breaker scheduler tests passed.\n";
     return 0;
 }

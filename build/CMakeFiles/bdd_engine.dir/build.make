@@ -100,19 +100,35 @@ CMakeFiles/bdd_engine.dir/src/engine/sophies_standard.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/bdd_engine.dir/src/engine/sophies_standard.cpp.s"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/sophies_standard.cpp -o CMakeFiles/bdd_engine.dir/src/engine/sophies_standard.cpp.s
 
+CMakeFiles/bdd_engine.dir/src/engine/power_scheduler.cpp.o: CMakeFiles/bdd_engine.dir/flags.make
+CMakeFiles/bdd_engine.dir/src/engine/power_scheduler.cpp.o: /Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/power_scheduler.cpp
+CMakeFiles/bdd_engine.dir/src/engine/power_scheduler.cpp.o: CMakeFiles/bdd_engine.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/Users/briancroner/Documents/GitHub/BigDickDonalds/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building CXX object CMakeFiles/bdd_engine.dir/src/engine/power_scheduler.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/bdd_engine.dir/src/engine/power_scheduler.cpp.o -MF CMakeFiles/bdd_engine.dir/src/engine/power_scheduler.cpp.o.d -o CMakeFiles/bdd_engine.dir/src/engine/power_scheduler.cpp.o -c /Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/power_scheduler.cpp
+
+CMakeFiles/bdd_engine.dir/src/engine/power_scheduler.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/bdd_engine.dir/src/engine/power_scheduler.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/power_scheduler.cpp > CMakeFiles/bdd_engine.dir/src/engine/power_scheduler.cpp.i
+
+CMakeFiles/bdd_engine.dir/src/engine/power_scheduler.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/bdd_engine.dir/src/engine/power_scheduler.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/power_scheduler.cpp -o CMakeFiles/bdd_engine.dir/src/engine/power_scheduler.cpp.s
+
 # Object files for target bdd_engine
 bdd_engine_OBJECTS = \
 "CMakeFiles/bdd_engine.dir/src/engine/culinary_engine.cpp.o" \
-"CMakeFiles/bdd_engine.dir/src/engine/sophies_standard.cpp.o"
+"CMakeFiles/bdd_engine.dir/src/engine/sophies_standard.cpp.o" \
+"CMakeFiles/bdd_engine.dir/src/engine/power_scheduler.cpp.o"
 
 # External object files for target bdd_engine
 bdd_engine_EXTERNAL_OBJECTS =
 
 libbdd_engine.a: CMakeFiles/bdd_engine.dir/src/engine/culinary_engine.cpp.o
 libbdd_engine.a: CMakeFiles/bdd_engine.dir/src/engine/sophies_standard.cpp.o
+libbdd_engine.a: CMakeFiles/bdd_engine.dir/src/engine/power_scheduler.cpp.o
 libbdd_engine.a: CMakeFiles/bdd_engine.dir/build.make
 libbdd_engine.a: CMakeFiles/bdd_engine.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/Users/briancroner/Documents/GitHub/BigDickDonalds/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Linking CXX static library libbdd_engine.a"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/Users/briancroner/Documents/GitHub/BigDickDonalds/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Linking CXX static library libbdd_engine.a"
 	$(CMAKE_COMMAND) -P CMakeFiles/bdd_engine.dir/cmake_clean_target.cmake
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/bdd_engine.dir/link.txt --verbose=$(VERBOSE)
 

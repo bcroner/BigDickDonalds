@@ -1,19 +1,19 @@
-Start testing: Dec 30 17:17 PST
+Start testing: Dec 30 17:18 PST
 ----------------------------------------------------------
 1/1 Testing: CulinaryEngineTests
 1/1 Test: CulinaryEngineTests
 Command: "/Users/briancroner/Documents/GitHub/BigDickDonalds/build/bdd_tests"
 Directory: /Users/briancroner/Documents/GitHub/BigDickDonalds/build
-"CulinaryEngineTests" start time: Dec 30 17:17 PST
+"CulinaryEngineTests" start time: Dec 30 17:18 PST
 Output:
 ----------------------------------------------------------
-All 13 recipes (including 4 SophiesBakeries artisan batches) x 5 transports verified.
+All 13 recipes, SophiesBakeries standard, and residential breaker scheduler tests passed.
 <end of output>
-Test time =   0.27 sec
+Test time =   0.78 sec
 ----------------------------------------------------------
 Test Passed.
-"CulinaryEngineTests" end time: Dec 30 17:17 PST
+"CulinaryEngineTests" end time: Dec 30 17:18 PST
 "CulinaryEngineTests" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-End testing: Dec 30 17:17 PST
+End testing: Dec 30 17:18 PST
