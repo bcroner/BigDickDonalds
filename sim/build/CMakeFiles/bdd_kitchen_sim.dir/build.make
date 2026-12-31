@@ -96,6 +96,7 @@ bdd_kitchen_sim_EXTERNAL_OBJECTS =
 bdd_kitchen_sim: CMakeFiles/bdd_kitchen_sim.dir/main.cpp.o
 bdd_kitchen_sim: CMakeFiles/bdd_kitchen_sim.dir/build.make
 bdd_kitchen_sim: libimgui_glfw_gl.a
+bdd_kitchen_sim: libbdd_engine_sim.a
 bdd_kitchen_sim: /opt/homebrew/lib/libglfw.3.5.dylib
 bdd_kitchen_sim: /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/System/Library/Frameworks/OpenGL.framework
 bdd_kitchen_sim: CMakeFiles/bdd_kitchen_sim.dir/link.txt

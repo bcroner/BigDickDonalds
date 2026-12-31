@@ -1,1 +1,1 @@
-/usr/bin/c++  -arch arm64 -Wl,-search_paths_first -Wl,-headerpad_max_install_names CMakeFiles/bdd_kitchen_sim.dir/main.cpp.o -o bdd_kitchen_sim  -Wl,-rpath,/opt/homebrew/lib libimgui_glfw_gl.a /opt/homebrew/lib/libglfw.3.5.dylib -framework OpenGL
+/usr/bin/c++  -arch arm64 -Wl,-search_paths_first -Wl,-headerpad_max_install_names CMakeFiles/bdd_kitchen_sim.dir/main.cpp.o -o bdd_kitchen_sim  -Wl,-rpath,/opt/homebrew/lib libimgui_glfw_gl.a libbdd_engine_sim.a /opt/homebrew/lib/libglfw.3.5.dylib -framework OpenGL

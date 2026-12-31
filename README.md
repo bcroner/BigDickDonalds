@@ -47,3 +47,7 @@ Generate consolidated grocery shopping lists, total macros, sodium, and energy-e
 ./build/bdd_cli --bom double_quarter_smash:4 tallow_shoestring_fries:4 secret_emulsion_sauce:2
 ./build/bdd_cli --bom sausage_egg_mcmuffin:6 mccafe_caramel_macchiato:6 --json
 ```
+
+## Interactive 3D Order Console (`v0.5.0`)
+
+`bdd_kitchen_sim` embeds `bdd_engine` directly inside the Dear ImGui HUD with one-click buttons for all 9 menu items, multi-item combo batches, adjustable time-scale playback (`1x`–`60x`), and an emergency queue clear—while simultaneously listening for external UDP packets on port `5570`.

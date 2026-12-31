@@ -4,7 +4,7 @@
 # compile CXX with /usr/bin/c++
 CXX_DEFINES = -DGL_SILENCE_DEPRECATION
 
-CXX_INCLUDES = -I/Users/briancroner/Documents/GitHub/BigDickDonalds/sim/third_party/imgui -I/Users/briancroner/Documents/GitHub/BigDickDonalds/sim/third_party/imgui/backends -isystem /opt/homebrew/include -iframework /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/System/Library/Frameworks
+CXX_INCLUDES = -I/Users/briancroner/Documents/GitHub/BigDickDonalds/sim/third_party/imgui -I/Users/briancroner/Documents/GitHub/BigDickDonalds/sim/third_party/imgui/backends -I/Users/briancroner/Documents/GitHub/BigDickDonalds/sim/../include -isystem /opt/homebrew/include -iframework /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/System/Library/Frameworks
 
 CXX_FLAGSarm64 = -std=gnu++20 -arch arm64
 

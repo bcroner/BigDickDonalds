@@ -130,6 +130,19 @@ imgui_glfw_gl/fast:
 .PHONY : imgui_glfw_gl/fast
 
 #=============================================================================
+# Target rules for targets named bdd_engine_sim
+
+# Build rule for target.
+bdd_engine_sim: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 bdd_engine_sim
+.PHONY : bdd_engine_sim
+
+# fast build rule for target.
+bdd_engine_sim/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/bdd_engine_sim.dir/build.make CMakeFiles/bdd_engine_sim.dir/build
+.PHONY : bdd_engine_sim/fast
+
+#=============================================================================
 # Target rules for targets named bdd_kitchen_sim
 
 # Build rule for target.
@@ -149,6 +162,30 @@ bdd_kitchen_sim/fast:
 test_prep/all: cmake_check_build_system
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 test_prep/all
 .PHONY : test_prep/all
+
+Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/culinary_engine.o: Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/culinary_engine.cpp.o
+.PHONY : Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/culinary_engine.o
+
+# target to build an object file
+Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/culinary_engine.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/bdd_engine_sim.dir/build.make CMakeFiles/bdd_engine_sim.dir/Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/culinary_engine.cpp.o
+.PHONY : Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/culinary_engine.cpp.o
+
+Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/culinary_engine.i: Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/culinary_engine.cpp.i
+.PHONY : Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/culinary_engine.i
+
+# target to preprocess a source file
+Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/culinary_engine.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/bdd_engine_sim.dir/build.make CMakeFiles/bdd_engine_sim.dir/Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/culinary_engine.cpp.i
+.PHONY : Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/culinary_engine.cpp.i
+
+Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/culinary_engine.s: Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/culinary_engine.cpp.s
+.PHONY : Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/culinary_engine.s
+
+# target to generate assembly for a file
+Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/culinary_engine.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/bdd_engine_sim.dir/build.make CMakeFiles/bdd_engine_sim.dir/Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/culinary_engine.cpp.s
+.PHONY : Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/culinary_engine.cpp.s
 
 main.o: main.cpp.o
 .PHONY : main.o
@@ -326,8 +363,12 @@ help:
 	@echo "... depend"
 	@echo "... edit_cache"
 	@echo "... rebuild_cache"
+	@echo "... bdd_engine_sim"
 	@echo "... bdd_kitchen_sim"
 	@echo "... imgui_glfw_gl"
+	@echo "... Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/culinary_engine.o"
+	@echo "... Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/culinary_engine.i"
+	@echo "... Users/briancroner/Documents/GitHub/BigDickDonalds/src/engine/culinary_engine.s"
 	@echo "... main.o"
 	@echo "... main.i"
 	@echo "... main.s"
