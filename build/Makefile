@@ -202,6 +202,30 @@ src/engine/culinary_engine.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/bdd_engine.dir/build.make CMakeFiles/bdd_engine.dir/src/engine/culinary_engine.cpp.s
 .PHONY : src/engine/culinary_engine.cpp.s
 
+src/engine/sophies_standard.o: src/engine/sophies_standard.cpp.o
+.PHONY : src/engine/sophies_standard.o
+
+# target to build an object file
+src/engine/sophies_standard.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/bdd_engine.dir/build.make CMakeFiles/bdd_engine.dir/src/engine/sophies_standard.cpp.o
+.PHONY : src/engine/sophies_standard.cpp.o
+
+src/engine/sophies_standard.i: src/engine/sophies_standard.cpp.i
+.PHONY : src/engine/sophies_standard.i
+
+# target to preprocess a source file
+src/engine/sophies_standard.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/bdd_engine.dir/build.make CMakeFiles/bdd_engine.dir/src/engine/sophies_standard.cpp.i
+.PHONY : src/engine/sophies_standard.cpp.i
+
+src/engine/sophies_standard.s: src/engine/sophies_standard.cpp.s
+.PHONY : src/engine/sophies_standard.s
+
+# target to generate assembly for a file
+src/engine/sophies_standard.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/bdd_engine.dir/build.make CMakeFiles/bdd_engine.dir/src/engine/sophies_standard.cpp.s
+.PHONY : src/engine/sophies_standard.cpp.s
+
 src/main.o: src/main.cpp.o
 .PHONY : src/main.o
 
@@ -265,6 +289,9 @@ help:
 	@echo "... src/engine/culinary_engine.o"
 	@echo "... src/engine/culinary_engine.i"
 	@echo "... src/engine/culinary_engine.s"
+	@echo "... src/engine/sophies_standard.o"
+	@echo "... src/engine/sophies_standard.i"
+	@echo "... src/engine/sophies_standard.s"
 	@echo "... src/main.o"
 	@echo "... src/main.i"
 	@echo "... src/main.s"

@@ -1,6 +1,8 @@
 file(REMOVE_RECURSE
   "CMakeFiles/bdd_engine.dir/src/engine/culinary_engine.cpp.o"
   "CMakeFiles/bdd_engine.dir/src/engine/culinary_engine.cpp.o.d"
+  "CMakeFiles/bdd_engine.dir/src/engine/sophies_standard.cpp.o"
+  "CMakeFiles/bdd_engine.dir/src/engine/sophies_standard.cpp.o.d"
   "libbdd_engine.a"
   "libbdd_engine.pdb"
 )

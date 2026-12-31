@@ -1,19 +1,19 @@
-Start testing: Dec 30 17:13 PST
+Start testing: Dec 30 17:16 PST
 ----------------------------------------------------------
 1/1 Testing: CulinaryEngineTests
 1/1 Test: CulinaryEngineTests
 Command: "/Users/briancroner/Documents/GitHub/BigDickDonalds/build/bdd_tests"
 Directory: /Users/briancroner/Documents/GitHub/BigDickDonalds/build
-"CulinaryEngineTests" start time: Dec 30 17:13 PST
+"CulinaryEngineTests" start time: Dec 30 17:16 PST
 Output:
 ----------------------------------------------------------
 All 9 recipes x 5 transports + Macro/Cost-per-Calorie/Batch BOM tests passed.
 <end of output>
-Test time =   0.37 sec
+Test time =   0.31 sec
 ----------------------------------------------------------
 Test Passed.
-"CulinaryEngineTests" end time: Dec 30 17:13 PST
+"CulinaryEngineTests" end time: Dec 30 17:16 PST
 "CulinaryEngineTests" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-End testing: Dec 30 17:13 PST
+End testing: Dec 30 17:16 PST
