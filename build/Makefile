@@ -178,6 +178,30 @@ test_prep/all: cmake_check_build_system
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 test_prep/all
 .PHONY : test_prep/all
 
+src/engine/bdb_exporter.o: src/engine/bdb_exporter.cpp.o
+.PHONY : src/engine/bdb_exporter.o
+
+# target to build an object file
+src/engine/bdb_exporter.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/bdd_engine.dir/build.make CMakeFiles/bdd_engine.dir/src/engine/bdb_exporter.cpp.o
+.PHONY : src/engine/bdb_exporter.cpp.o
+
+src/engine/bdb_exporter.i: src/engine/bdb_exporter.cpp.i
+.PHONY : src/engine/bdb_exporter.i
+
+# target to preprocess a source file
+src/engine/bdb_exporter.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/bdd_engine.dir/build.make CMakeFiles/bdd_engine.dir/src/engine/bdb_exporter.cpp.i
+.PHONY : src/engine/bdb_exporter.cpp.i
+
+src/engine/bdb_exporter.s: src/engine/bdb_exporter.cpp.s
+.PHONY : src/engine/bdb_exporter.s
+
+# target to generate assembly for a file
+src/engine/bdb_exporter.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/bdd_engine.dir/build.make CMakeFiles/bdd_engine.dir/src/engine/bdb_exporter.cpp.s
+.PHONY : src/engine/bdb_exporter.cpp.s
+
 src/engine/culinary_engine.o: src/engine/culinary_engine.cpp.o
 .PHONY : src/engine/culinary_engine.o
 
@@ -310,6 +334,9 @@ help:
 	@echo "... bdd_cli"
 	@echo "... bdd_engine"
 	@echo "... bdd_tests"
+	@echo "... src/engine/bdb_exporter.o"
+	@echo "... src/engine/bdb_exporter.i"
+	@echo "... src/engine/bdb_exporter.s"
 	@echo "... src/engine/culinary_engine.o"
 	@echo "... src/engine/culinary_engine.i"
 	@echo "... src/engine/culinary_engine.s"
